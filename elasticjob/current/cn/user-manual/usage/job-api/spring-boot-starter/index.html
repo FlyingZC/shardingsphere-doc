@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="generator" content="Hugo 0.70.0" />
     <meta name="description" content="">
-    <meta name="buildDate" content="2026-12-06 18:41:38">
+    <meta name="buildDate" content="2026-12-10 15:40:32">
 
 
     <link rel="shortcut icon" href="https://shardingsphere.apache.org/elasticjob/images/favicon.png" type="image/x-icon" />
@@ -13,19 +13,19 @@
     <title>使用 Spring Boot Starter :: ElasticJob</title>
     
     
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/nucleus.css?1796553698" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/font-awesome.min.css?1796553698" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/hybrid.css?1796553698" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/featherlight.min.css?1796553698" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/perfect-scrollbar.min.css?1796553698" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/auto-complete.css?1796553698" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/theme.css?1796553698" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/hugo-theme.css?1796553698" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/nucleus.css?1796888432" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/font-awesome.min.css?1796888432" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/hybrid.css?1796888432" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/featherlight.min.css?1796888432" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/perfect-scrollbar.min.css?1796888432" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/auto-complete.css?1796888432" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/theme.css?1796888432" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/hugo-theme.css?1796888432" rel="stylesheet">
     
-      <link href="https://shardingsphere.apache.org/elasticjob/current/css/theme-white.css?1796553698" rel="stylesheet">
+      <link href="https://shardingsphere.apache.org/elasticjob/current/css/theme-white.css?1796888432" rel="stylesheet">
     
 
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/jquery-2.x.min.js?1796553698"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/jquery-2.x.min.js?1796888432"></script>
     
     <script>
       var _hmt = _hmt || [];
@@ -234,14 +234,14 @@
     <span data-search-clear=""><i class="fa fa-close"></i></span>
 </div>
 
-<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/lunr.min.js?1796553698"></script>
-<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/auto-complete.js?1796553698"></script>
+<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/lunr.min.js?1796888432"></script>
+<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/auto-complete.js?1796888432"></script>
 <script type="text/javascript">
     
         var baseurl = "\/cn";
     
 </script>
-<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/search.js?1796553698"></script>
+<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/search.js?1796888432"></script>
 
     
   </div>
@@ -1963,17 +1963,25 @@ Starter 会根据该配置自动创建 <code>OneOffJobBootstrap</code> 或 <code
     <span style="color:#66d9ef">namespace</span>: elasticjob-springboot
   <span style="color:#66d9ef">jobs</span>:
     <span style="color:#66d9ef">dataflowJob</span>:
-      <span style="color:#66d9ef">elasticJobClass</span>: org.apache.shardingsphere.elasticjob.dataflow.job.DataflowJob
+      <span style="color:#66d9ef">elasticJobClass</span>: org.apache.shardingsphere.elasticjob.example.job.SpringBootDataflowJob
       <span style="color:#66d9ef">cron</span>: <span style="color:#ae81ff">0</span>/<span style="color:#ae81ff">5</span> * * * * ?
       <span style="color:#66d9ef">shardingTotalCount</span>: <span style="color:#ae81ff">3</span>
       <span style="color:#66d9ef">shardingItemParameters</span>: <span style="color:#ae81ff">0</span>=Beijing,<span style="color:#ae81ff">1</span>=Shanghai,<span style="color:#ae81ff">2</span>=Guangzhou
+      <span style="color:#66d9ef">props</span>:
+        <span style="color:#66d9ef">streaming.process</span>: <span style="color:#66d9ef">true</span>
     <span style="color:#66d9ef">scriptJob</span>:
       <span style="color:#66d9ef">elasticJobType</span>: SCRIPT
       <span style="color:#66d9ef">cron</span>: <span style="color:#ae81ff">0</span>/<span style="color:#ae81ff">10</span> * * * * ?
       <span style="color:#66d9ef">shardingTotalCount</span>: <span style="color:#ae81ff">3</span>
       <span style="color:#66d9ef">props</span>:
         <span style="color:#66d9ef">script.command.line</span>: <span style="color:#e6db74">&#34;echo SCRIPT Job: &#34;</span>
-</code></pre></div><h3 id="使用注解配置作业">使用注解配置作业</h3>
+</code></pre></div><p>数据流作业的 <code>streaming.process</code>、脚本作业的 <code>script.command.line</code> 等作业类型相关的属性需要配置在 <code>props</code> 下，
+各作业类型支持的属性请参见<a href="https://shardingsphere.apache.org/elasticjob/current/cn/user-manual/configuration/props">作业属性配置</a>。
+上面的流式处理配置在 properties 文件中的写法为：</p>
+<pre><code>elasticjob.jobs.dataflowJob.props.streaming.process=true
+</code></pre><p>不要写成 <code>elasticjob.jobs.dataflowJob.streaming-process=true</code>。
+这不是 Starter 的配置项，会被直接忽略且不会报错，作业仍以非流式方式执行。</p>
+<h3 id="使用注解配置作业">使用注解配置作业</h3>
 <p>除了 <code>elasticjob.jobs</code> 配置，还可以用 <code>@ElasticJobConfiguration</code> 声明作业配置，
 并用 <code>@ElasticJobScan</code> 开启扫描。扫描器会根据 <code>cron</code> 是否为空自动创建
 <code>ScheduleJobBootstrap</code>（<code>cron</code> 非空）或 <code>OneOffJobBootstrap</code>（<code>cron</code> 为空）。</p>
@@ -2007,6 +2015,7 @@ Starter 会根据该配置自动创建 <code>OneOffJobBootstrap</code> 或 <code
 <code>maxTimeDiffSeconds</code>、<code>reconcileIntervalMinutes</code>、<code>jobShardingStrategyType</code>、
 <code>jobExecutorThreadPoolSizeProviderType</code>、<code>jobErrorHandlerType</code>、<code>jobListenerTypes</code>、
 <code>extraConfigurations</code>、<code>description</code>、<code>props</code>、<code>disabled</code>、<code>overwrite</code>、<code>label</code>、<code>staticSharding</code>、<code>maxWaitMillis</code>。</li>
+<li>注解属性 <code>shutdownAfterLastFire</code> 用于在 CRON 表达式最后一次触发后关闭本实例上的作业，详见<a href="https://shardingsphere.apache.org/elasticjob/current/cn/user-manual/configuration">作业配置</a>。</li>
 </ul>
 <h2 id="作业启动">作业启动</h2>
 <h3 id="定时调度">定时调度</h3>
@@ -2111,22 +2120,25 @@ Starter 会根据该配置自动创建 <code>OneOffJobBootstrap</code> 或 <code
   <span style="color:#66d9ef">regCenter</span>:
     ...
   <span style="color:#66d9ef">jobs</span>:
-    ...
-    <span style="color:#66d9ef">jobErrorHandlerType</span>: LOG 
+    <span style="color:#66d9ef">myJob</span>:
+      ...
+      <span style="color:#66d9ef">jobErrorHandlerType</span>: LOG
 </code></pre></div><h3 id="抛出异常策略">抛出异常策略</h3>
 <div class="highlight"><pre style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4"><code class="language-yaml" data-lang="yaml"><span style="color:#66d9ef">elasticjob</span>:
   <span style="color:#66d9ef">regCenter</span>:
     ...
   <span style="color:#66d9ef">jobs</span>:
-    ...
-    <span style="color:#66d9ef">jobErrorHandlerType</span>: THROW 
+    <span style="color:#66d9ef">myJob</span>:
+      ...
+      <span style="color:#66d9ef">jobErrorHandlerType</span>: THROW
 </code></pre></div><h3 id="忽略异常策略">忽略异常策略</h3>
 <div class="highlight"><pre style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4"><code class="language-yaml" data-lang="yaml"><span style="color:#66d9ef">elasticjob</span>:
   <span style="color:#66d9ef">regCenter</span>:
     ...
   <span style="color:#66d9ef">jobs</span>:
-    ...
-    <span style="color:#66d9ef">jobErrorHandlerType</span>: IGNORE 
+    <span style="color:#66d9ef">myJob</span>:
+      ...
+      <span style="color:#66d9ef">jobErrorHandlerType</span>: IGNORE
 </code></pre></div><h3 id="邮件通知策略">邮件通知策略</h3>
 <p>请参考 <a href="https://shardingsphere.apache.org/elasticjob/current/cn/user-manual/configuration/built-in-strategy/error-handler/#%E9%82%AE%E4%BB%B6%E9%80%9A%E7%9F%A5%E7%AD%96%E7%95%A5">这里</a> 了解更多。</p>
 <p>Maven POM:</p>
@@ -2139,21 +2151,22 @@ Starter 会根据该配置自动创建 <code>OneOffJobBootstrap</code> 或 <code
   <span style="color:#66d9ef">regCenter</span>:
     ...
   <span style="color:#66d9ef">jobs</span>:
-    ...
-    <span style="color:#66d9ef">jobErrorHandlerType</span>: EMAIL 
-    <span style="color:#66d9ef">props</span>:
-      <span style="color:#66d9ef">email</span>:
-        <span style="color:#66d9ef">host</span>: host
-        <span style="color:#66d9ef">port</span>: <span style="color:#ae81ff">465</span>
-        <span style="color:#66d9ef">username</span>: username
-        <span style="color:#66d9ef">password</span>: password
-        <span style="color:#66d9ef">useSsl</span>: <span style="color:#66d9ef">true</span>
-        <span style="color:#66d9ef">subject</span>: ElasticJob error message
-        <span style="color:#66d9ef">from</span>: from@xxx.xx
-        <span style="color:#66d9ef">to</span>: to1@xxx.xx,to2@xxx.xx
-        <span style="color:#66d9ef">cc</span>: cc@xxx.xx
-        <span style="color:#66d9ef">bcc</span>: bcc@xxx.xx
-        <span style="color:#66d9ef">debug</span>: <span style="color:#66d9ef">false</span>
+    <span style="color:#66d9ef">myJob</span>:
+      ...
+      <span style="color:#66d9ef">jobErrorHandlerType</span>: EMAIL
+      <span style="color:#66d9ef">props</span>:
+        <span style="color:#66d9ef">email</span>:
+          <span style="color:#66d9ef">host</span>: host
+          <span style="color:#66d9ef">port</span>: <span style="color:#ae81ff">465</span>
+          <span style="color:#66d9ef">username</span>: username
+          <span style="color:#66d9ef">password</span>: password
+          <span style="color:#66d9ef">useSsl</span>: <span style="color:#66d9ef">true</span>
+          <span style="color:#66d9ef">subject</span>: ElasticJob error message
+          <span style="color:#66d9ef">from</span>: from@xxx.xx
+          <span style="color:#66d9ef">to</span>: to1@xxx.xx,to2@xxx.xx
+          <span style="color:#66d9ef">cc</span>: cc@xxx.xx
+          <span style="color:#66d9ef">bcc</span>: bcc@xxx.xx
+          <span style="color:#66d9ef">debug</span>: <span style="color:#66d9ef">false</span>
 </code></pre></div><h3 id="企业微信通知策略">企业微信通知策略</h3>
 <p>请参考 <a href="https://shardingsphere.apache.org/elasticjob/current/cn/user-manual/configuration/built-in-strategy/error-handler/#%E4%BC%81%E4%B8%9A%E5%BE%AE%E4%BF%A1%E9%80%9A%E7%9F%A5%E7%AD%96%E7%95%A5">这里</a> 了解更多。</p>
 <p>Maven POM:</p>
@@ -2166,13 +2179,14 @@ Starter 会根据该配置自动创建 <code>OneOffJobBootstrap</code> 或 <code
   <span style="color:#66d9ef">regCenter</span>:
     ...
   <span style="color:#66d9ef">jobs</span>:
-    ...
-    <span style="color:#66d9ef">jobErrorHandlerType</span>: WECHAT 
-    <span style="color:#66d9ef">props</span>:
-      <span style="color:#66d9ef">wechat</span>:
-        <span style="color:#66d9ef">webhook</span>: you_webhook
-        <span style="color:#66d9ef">connectTimeout</span>: <span style="color:#ae81ff">3000</span>
-        <span style="color:#66d9ef">readTimeout</span>: <span style="color:#ae81ff">5000</span>
+    <span style="color:#66d9ef">myJob</span>:
+      ...
+      <span style="color:#66d9ef">jobErrorHandlerType</span>: WECHAT
+      <span style="color:#66d9ef">props</span>:
+        <span style="color:#66d9ef">wechat</span>:
+          <span style="color:#66d9ef">webhook</span>: you_webhook
+          <span style="color:#66d9ef">connectTimeoutMilliseconds</span>: <span style="color:#ae81ff">3000</span>
+          <span style="color:#66d9ef">readTimeoutMilliseconds</span>: <span style="color:#ae81ff">5000</span>
 </code></pre></div><h3 id="钉钉通知策略">钉钉通知策略</h3>
 <p>请参考 <a href="https://shardingsphere.apache.org/elasticjob/current/cn/user-manual/configuration/built-in-strategy/error-handler/#%E9%92%89%E9%92%89%E9%80%9A%E7%9F%A5%E7%AD%96%E7%95%A5">这里</a> 了解更多。</p>
 <p>Maven POM:</p>
@@ -2185,15 +2199,16 @@ Starter 会根据该配置自动创建 <code>OneOffJobBootstrap</code> 或 <code
   <span style="color:#66d9ef">regCenter</span>:
     ...
   <span style="color:#66d9ef">jobs</span>:
-    ...
-    <span style="color:#66d9ef">jobErrorHandlerType</span>: DINGTALK 
-    <span style="color:#66d9ef">props</span>:
-      <span style="color:#66d9ef">dingtalk</span>:
-        <span style="color:#66d9ef">webhook</span>: you_webhook
-        <span style="color:#66d9ef">keyword</span>: you_keyword
-        <span style="color:#66d9ef">secret</span>: you_secret
-        <span style="color:#66d9ef">connectTimeout</span>: <span style="color:#ae81ff">3000</span>
-        <span style="color:#66d9ef">readTimeout</span>: <span style="color:#ae81ff">5000</span>
+    <span style="color:#66d9ef">myJob</span>:
+      ...
+      <span style="color:#66d9ef">jobErrorHandlerType</span>: DINGTALK
+      <span style="color:#66d9ef">props</span>:
+        <span style="color:#66d9ef">dingtalk</span>:
+          <span style="color:#66d9ef">webhook</span>: you_webhook
+          <span style="color:#66d9ef">keyword</span>: you_keyword
+          <span style="color:#66d9ef">secret</span>: you_secret
+          <span style="color:#66d9ef">connectTimeoutMilliseconds</span>: <span style="color:#ae81ff">3000</span>
+          <span style="color:#66d9ef">readTimeoutMilliseconds</span>: <span style="color:#ae81ff">5000</span>
 </code></pre></div>
 
 <footer class=" footline" >
@@ -3183,17 +3198,17 @@ Starter 会根据该配置自动创建 <code>OneOffJobBootstrap</code> 或 <code
     <div style="left: -1000px; overflow: scroll; position: absolute; top: -1000px; border: none; box-sizing: content-box; height: 200px; margin: 0px; padding: 0px; width: 200px;">
       <div style="border: none; box-sizing: content-box; height: 200px; margin: 0px; padding: 0px; width: 200px;"></div>
     </div>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/clipboard.min.js?1796553698"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/perfect-scrollbar.min.js?1796553698"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/perfect-scrollbar.jquery.min.js?1796553698"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/jquery.sticky.js?1796553698"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/featherlight.min.js?1796553698"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/html5shiv-printshiv.min.js?1796553698"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/highlight.pack.js?1796553698"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/clipboard.min.js?1796888432"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/perfect-scrollbar.min.js?1796888432"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/perfect-scrollbar.jquery.min.js?1796888432"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/jquery.sticky.js?1796888432"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/featherlight.min.js?1796888432"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/html5shiv-printshiv.min.js?1796888432"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/highlight.pack.js?1796888432"></script>
     <script>hljs.initHighlightingOnLoad();</script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/modernizr.custom.71422.js?1796553698"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/learn.js?1796553698"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/hugo-learn.js?1796553698"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/modernizr.custom.71422.js?1796888432"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/learn.js?1796888432"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/hugo-learn.js?1796888432"></script>
 
     
 
