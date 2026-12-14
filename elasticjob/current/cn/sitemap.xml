@@ -437,16 +437,16 @@
   </url>
   
   <url>
-    <loc>https://shardingsphere.apache.org/elasticjob/current/cn/user-manual/usage/job-listener/spring-namespace/</loc>
+    <loc>https://shardingsphere.apache.org/elasticjob/current/cn/user-manual/usage/job-listener/spring-boot-starter/</loc>
     <xhtml:link
                 rel="alternate"
                 hreflang="en"
-                href="https://shardingsphere.apache.org/elasticjob/current/en/user-manual/usage/job-listener/spring-namespace/"
+                href="https://shardingsphere.apache.org/elasticjob/current/en/user-manual/usage/job-listener/spring-boot-starter/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="cn"
-                href="https://shardingsphere.apache.org/elasticjob/current/cn/user-manual/usage/job-listener/spring-namespace/"
+                href="https://shardingsphere.apache.org/elasticjob/current/cn/user-manual/usage/job-listener/spring-boot-starter/"
                 />
   </url>
   
@@ -559,6 +559,20 @@
                 rel="alternate"
                 hreflang="cn"
                 href="https://shardingsphere.apache.org/elasticjob/current/cn/user-manual/usage/job-api/spring-namespace/"
+                />
+  </url>
+  
+  <url>
+    <loc>https://shardingsphere.apache.org/elasticjob/current/cn/user-manual/usage/job-listener/spring-namespace/</loc>
+    <xhtml:link
+                rel="alternate"
+                hreflang="en"
+                href="https://shardingsphere.apache.org/elasticjob/current/en/user-manual/usage/job-listener/spring-namespace/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="cn"
+                href="https://shardingsphere.apache.org/elasticjob/current/cn/user-manual/usage/job-listener/spring-namespace/"
                 />
   </url>
   
