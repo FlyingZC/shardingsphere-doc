@@ -1,58 +1,36 @@
-commit 9589fb0d2186ddc117e8dc4a9550e10c6945bdcf
+commit 755b36c17a8a4600e98d4e48b6f795a3b7d76416
 Author: Hengqian Ling <linghengqian@outlook.com>
-Date:   Tue Dec 29 13:45:11 2026 +0800
+Date:   Wed Dec 30 13:59:35 2026 +0800
 
-    Fix #2639: Shutting down a job scheduler also shuts down a new scheduler of the same job (#2654)
+    Look up the registry center only for the jobs of elasticjob.jobs (#2878)
     
-    Fixes #2639.
+    * Fix #2683: Look up the registry center only for the jobs of elasticjob.jobs
+    
+    * Add the release note of #2683
 
-diff --git a/docs/content/user-manual/usage/job-api/java-api.cn.md b/docs/content/user-manual/usage/job-api/java-api.cn.md
-index 2acdcf082..f5b38bc9c 100644
---- a/docs/content/user-manual/usage/job-api/java-api.cn.md
-+++ b/docs/content/user-manual/usage/job-api/java-api.cn.md
-@@ -68,6 +68,20 @@ ElasticJob 调度器分为定时调度和一次性调度两种类型。
- 
- 不要在删除作业的同时启动同名的作业，ElasticJob 不支持这种操作。
- 
-+为同一个 JVM 中另一个调度器已在使用的作业名创建调度器（`ScheduleJobBootstrap` 或 `OneOffJobBootstrap`）时，新调度器会取代原来的调度器。
-+新调度器运行该作业。被取代的调度器随即关闭，它的 `schedule()` 不做任何事，它的 `shutdown()` 也不会影响新调度器。
-+取代不会停止被取代的调度器正在进行的执行，关闭新调度器时才会停止它。
-+
-+例外是新调度器的注册中心与被取代的调度器的注册中心数据相互独立，例如另一个命名空间或另一个集群。
-+此时被取代的调度器会从它的注册中心中移除，以便那里的其他实例接手：
-+
-+- 正在进行的执行会被中断，其中尚未开始的分片项会被丢弃。
-+- 忽略中断的作业会继续运行，可能与接手该分片项的实例同时执行。
-+- 如果没有其他实例使用该注册中心，本轮剩余的部分不会被任何实例执行。
-+
-+移除在后台进行。旧注册中心无法访问期间，执行会继续，待它可以访问后才被中断。
-+被应用关闭的注册中心对象无法再被访问，所以在被取代的调度器从中移除之前，请保持旧对象打开。
-+
- ### 定时调度
- 
- ```java
-diff --git a/docs/content/user-manual/usage/job-api/java-api.en.md b/docs/content/user-manual/usage/job-api/java-api.en.md
-index 4f5ac229f..203e765ea 100644
---- a/docs/content/user-manual/usage/job-api/java-api.en.md
-+++ b/docs/content/user-manual/usage/job-api/java-api.en.md
-@@ -68,6 +68,20 @@ Each scheduler needs three parameters: registry configuration, job object (or jo
- 
- Do not remove and set up a job with the same name at the same time. ElasticJob does not support this.
- 
-+Creating a scheduler (`ScheduleJobBootstrap` or `OneOffJobBootstrap`) for a job name which another scheduler of the same JVM uses replaces that scheduler.
-+The new scheduler runs the job. The replaced one is shut down, so its `schedule()` does nothing, and its `shutdown()` leaves the new scheduler running.
-+An execution which the replaced scheduler has in progress is not stopped by the replacement. Shutting down the new scheduler stops it.
-+
-+The exception is a new scheduler whose registry center keeps its data apart from the one of the replaced scheduler, such as another namespace or another ensemble.
-+Then the replaced scheduler is removed from its registry center, so that the instances there can take over:
-+
-+- The execution in progress is interrupted, and the sharding items of it which have not started yet are dropped.
-+- A job which ignores the interruption goes on, and may run at the same time as the instance which takes the sharding item over.
-+- If no other instance uses that registry center, the rest of the execution is not run by anyone.
-+
-+The removal happens in the background. While the old registry center cannot be reached, the execution goes on, and it is interrupted once the registry center can be reached again.
-+A registry center object which the application has closed cannot be reached any more, so keep the old one open until the replaced scheduler has been removed from it.
-+
- ### Timed scheduling
- 
- ```java
+diff --git a/docs/content/user-manual/usage/job-api/spring-boot-starter.cn.md b/docs/content/user-manual/usage/job-api/spring-boot-starter.cn.md
+index 6f71ddce3..dd33ec9fc 100644
+--- a/docs/content/user-manual/usage/job-api/spring-boot-starter.cn.md
++++ b/docs/content/user-manual/usage/job-api/spring-boot-starter.cn.md
+@@ -132,6 +132,8 @@ public class ElasticJobConfig {
+ - `fixedRateMillis` 非零时同样创建 `ScheduleJobBootstrap`。`cron` 与 `fixedRateMillis` 互斥。
+ - `registryCenter` 可选，用于指定 `CoordinatorRegistryCenter` Bean 名称。
+   为空时按类型注入容器中唯一的 `CoordinatorRegistryCenter`。
++  存在多个 `CoordinatorRegistryCenter` Bean 时，需要为每个扫描到的作业设置 `registryCenter`。`elasticjob.jobs` 中的作业无法指定注册中心，
++  需要将其中一个 Bean 标记为 `@Primary`。
+ - 作业配置在运行时从注解解析（CGLIB 代理走超类回退）。Bean 定义中仅注册 Bean 引用以保持 Spring AOT 友好，注解类型由 GraalVM 可达性元数据覆盖，原生镜像下仍可工作。
+ - 注解属性覆盖 `timeZone`、`jobParameter`、`monitorExecution`、`failover`、`misfire`、
+   `maxTimeDiffSeconds`、`reconcileIntervalMinutes`、`jobShardingStrategyType`、
+diff --git a/docs/content/user-manual/usage/job-api/spring-boot-starter.en.md b/docs/content/user-manual/usage/job-api/spring-boot-starter.en.md
+index 32881dce5..8a10067ff 100644
+--- a/docs/content/user-manual/usage/job-api/spring-boot-starter.en.md
++++ b/docs/content/user-manual/usage/job-api/spring-boot-starter.en.md
+@@ -133,6 +133,8 @@ Notes:
+ - A non-zero `fixedRateMillis` creates a `ScheduleJobBootstrap` as well. `cron` and `fixedRateMillis` are mutually exclusive.
+ - `registryCenter` optionally specifies the `CoordinatorRegistryCenter` bean name. When empty, the single
+   `CoordinatorRegistryCenter` bean in the context is injected by type.
++  With several `CoordinatorRegistryCenter` beans, set `registryCenter` on every scanned job. The jobs of `elasticjob.jobs` cannot name a registry center,
++  so they need one of the beans to be `@Primary`.
+ - Job configuration is resolved at runtime from the annotation (with superclass fallback for CGLIB proxies). Only bean references are registered so bean definitions stay Spring AOT friendly, and the annotation types are covered by GraalVM reachability metadata for native images.
+ - Annotation attributes cover `timeZone`, `jobParameter`, `monitorExecution`, `failover`, `misfire`,
+   `maxTimeDiffSeconds`, `reconcileIntervalMinutes`, `jobShardingStrategyType`,

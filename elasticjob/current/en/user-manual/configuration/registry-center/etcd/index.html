@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="generator" content="Hugo 0.70.0" />
     <meta name="description" content="">
-    <meta name="buildDate" content="2026-12-29 19:27:33">
+    <meta name="buildDate" content="2026-12-30 14:38:15">
 
 
     <link rel="shortcut icon" href="https://shardingsphere.apache.org/elasticjob/images/favicon.png" type="image/x-icon" />
@@ -13,19 +13,19 @@
     <title>etcd Configuration :: ElasticJob</title>
     
     
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/nucleus.css?1798543653" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/font-awesome.min.css?1798543653" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/hybrid.css?1798543653" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/featherlight.min.css?1798543653" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/perfect-scrollbar.min.css?1798543653" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/auto-complete.css?1798543653" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/theme.css?1798543653" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/hugo-theme.css?1798543653" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/nucleus.css?1798612695" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/font-awesome.min.css?1798612695" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/hybrid.css?1798612695" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/featherlight.min.css?1798612695" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/perfect-scrollbar.min.css?1798612695" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/auto-complete.css?1798612695" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/theme.css?1798612695" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/hugo-theme.css?1798612695" rel="stylesheet">
     
-      <link href="https://shardingsphere.apache.org/elasticjob/current/css/theme-white.css?1798543653" rel="stylesheet">
+      <link href="https://shardingsphere.apache.org/elasticjob/current/css/theme-white.css?1798612695" rel="stylesheet">
     
 
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/jquery-2.x.min.js?1798543653"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/jquery-2.x.min.js?1798612695"></script>
     
     <script>
       var _hmt = _hmt || [];
@@ -234,14 +234,14 @@
     <span data-search-clear=""><i class="fa fa-close"></i></span>
 </div>
 
-<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/lunr.min.js?1798543653"></script>
-<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/auto-complete.js?1798543653"></script>
+<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/lunr.min.js?1798612695"></script>
+<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/auto-complete.js?1798612695"></script>
 <script type="text/javascript">
     
         var baseurl = "\/en";
     
 </script>
-<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/search.js?1798543653"></script>
+<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/search.js?1798612695"></script>
 
     
   </div>
@@ -1954,6 +1954,7 @@
         <li><a href="#session">Session</a></li>
       </ul>
     </li>
+    <li><a href="#registry-center-time">Registry Center Time</a></li>
     <li><a href="#usage-examples">Usage Examples</a>
       <ul>
         <li><a href="#java-api">Java API</a></li>
@@ -2046,7 +2047,12 @@ A shorter timeout detects a crashed instance sooner, a longer timeout tolerates 
 The TTL of an etcd lease is in whole seconds, so the value is rounded up to seconds, and etcd raises a TTL shorter than its minimum, which is 2 seconds by default.
 The Spring Boot Starter property <code>session-timeout-milliseconds</code> is shared with ZooKeeper, where <code>0</code> means the default of the registry center.</p>
 <p><strong>username and password:</strong></p>
-<p>etcd authentication information. If etcd has authentication enabled, you need to configure both username and password.</p>
+<p>etcd authentication information. If etcd has authentication enabled, you need to configure both username and password.
+They can also be passed as the <code>digest</code> argument (<code>username:password</code>) of <code>RegistryCenterFactory</code>, where the user name ends at the first colon.
+A digest without a password is ignored.
+Earlier 3.0.6 snapshots ignored a password containing a colon, except trailing colons, which were silently dropped and are now part of the password.
+<code>init()</code> fails if etcd does not accept the credentials which are sent now, which includes an etcd with authentication disabled.
+Remove trailing colons which do not belong to the password, for example <code>user:pw:</code> authenticated with <code>pw</code> before and sends <code>pw:</code> now.</p>
 <p><strong>authority:</strong></p>
 <p>HTTP/2 authority header, used for some special network environment configurations.</p>
 <h3 id="session">Session</h3>
@@ -2064,6 +2070,10 @@ ElasticJob pauses the jobs of the instance and interrupts their running sharding
 <li>A leader latch, which is used by the leader election, the failover and the distributed-once job listeners, is held by a lease of its own with the same TTL.
 The lease is renewed while the latch is held, so the latch is not released while a task takes longer than the session timeout.</li>
 </ul>
+<h2 id="registry-center-time">Registry Center Time</h2>
+<p>etcd has no API which returns its time, so the registry center time is the local time of the job server.
+The <code>maxTimeDiffSeconds</code> check of a job therefore always passes with this registry center, and does not detect a wrong clock.
+Synchronize the clocks of the job servers by other means, such as NTP.</p>
 <h2 id="usage-examples">Usage Examples</h2>
 <h3 id="java-api">Java API</h3>
 <div class="highlight"><pre style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4"><code class="language-java" data-lang="java"><span style="color:#f92672">import</span> org.apache.shardingsphere.elasticjob.reg.etcd.EtcdConfiguration<span style="color:#f92672">;</span>
@@ -3134,17 +3144,17 @@ The lease is renewed while the latch is held, so the latch is not released while
     <div style="left: -1000px; overflow: scroll; position: absolute; top: -1000px; border: none; box-sizing: content-box; height: 200px; margin: 0px; padding: 0px; width: 200px;">
       <div style="border: none; box-sizing: content-box; height: 200px; margin: 0px; padding: 0px; width: 200px;"></div>
     </div>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/clipboard.min.js?1798543653"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/perfect-scrollbar.min.js?1798543653"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/perfect-scrollbar.jquery.min.js?1798543653"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/jquery.sticky.js?1798543653"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/featherlight.min.js?1798543653"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/html5shiv-printshiv.min.js?1798543653"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/highlight.pack.js?1798543653"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/clipboard.min.js?1798612695"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/perfect-scrollbar.min.js?1798612695"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/perfect-scrollbar.jquery.min.js?1798612695"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/jquery.sticky.js?1798612695"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/featherlight.min.js?1798612695"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/html5shiv-printshiv.min.js?1798612695"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/highlight.pack.js?1798612695"></script>
     <script>hljs.initHighlightingOnLoad();</script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/modernizr.custom.71422.js?1798543653"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/learn.js?1798543653"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/hugo-learn.js?1798543653"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/modernizr.custom.71422.js?1798612695"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/learn.js?1798612695"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/hugo-learn.js?1798612695"></script>
 
     
 
