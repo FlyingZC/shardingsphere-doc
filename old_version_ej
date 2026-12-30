@@ -1,36 +1,36 @@
-commit 755b36c17a8a4600e98d4e48b6f795a3b7d76416
+commit ee8a19746d9988caee458a3929d663d6f6295fff
 Author: Hengqian Ling <linghengqian@outlook.com>
-Date:   Wed Dec 30 13:59:35 2026 +0800
+Date:   Wed Dec 30 21:04:59 2026 +0800
 
-    Look up the registry center only for the jobs of elasticjob.jobs (#2878)
+    Keep a job paused by ScheduleJobBootstrap#pause paused after the registry center reconnects (#2899)
     
-    * Fix #2683: Look up the registry center only for the jobs of elasticjob.jobs
+    * Keep a job paused by ScheduleJobBootstrap#pause paused after the registry center reconnects
     
-    * Add the release note of #2683
+    * Add the release note of #2899
 
-diff --git a/docs/content/user-manual/usage/job-api/spring-boot-starter.cn.md b/docs/content/user-manual/usage/job-api/spring-boot-starter.cn.md
-index 6f71ddce3..dd33ec9fc 100644
---- a/docs/content/user-manual/usage/job-api/spring-boot-starter.cn.md
-+++ b/docs/content/user-manual/usage/job-api/spring-boot-starter.cn.md
-@@ -132,6 +132,8 @@ public class ElasticJobConfig {
- - `fixedRateMillis` 非零时同样创建 `ScheduleJobBootstrap`。`cron` 与 `fixedRateMillis` 互斥。
- - `registryCenter` 可选，用于指定 `CoordinatorRegistryCenter` Bean 名称。
-   为空时按类型注入容器中唯一的 `CoordinatorRegistryCenter`。
-+  存在多个 `CoordinatorRegistryCenter` Bean 时，需要为每个扫描到的作业设置 `registryCenter`。`elasticjob.jobs` 中的作业无法指定注册中心，
-+  需要将其中一个 Bean 标记为 `@Primary`。
- - 作业配置在运行时从注解解析（CGLIB 代理走超类回退）。Bean 定义中仅注册 Bean 引用以保持 Spring AOT 友好，注解类型由 GraalVM 可达性元数据覆盖，原生镜像下仍可工作。
- - 注解属性覆盖 `timeZone`、`jobParameter`、`monitorExecution`、`failover`、`misfire`、
-   `maxTimeDiffSeconds`、`reconcileIntervalMinutes`、`jobShardingStrategyType`、
-diff --git a/docs/content/user-manual/usage/job-api/spring-boot-starter.en.md b/docs/content/user-manual/usage/job-api/spring-boot-starter.en.md
-index 32881dce5..8a10067ff 100644
---- a/docs/content/user-manual/usage/job-api/spring-boot-starter.en.md
-+++ b/docs/content/user-manual/usage/job-api/spring-boot-starter.en.md
-@@ -133,6 +133,8 @@ Notes:
- - A non-zero `fixedRateMillis` creates a `ScheduleJobBootstrap` as well. `cron` and `fixedRateMillis` are mutually exclusive.
- - `registryCenter` optionally specifies the `CoordinatorRegistryCenter` bean name. When empty, the single
-   `CoordinatorRegistryCenter` bean in the context is injected by type.
-+  With several `CoordinatorRegistryCenter` beans, set `registryCenter` on every scanned job. The jobs of `elasticjob.jobs` cannot name a registry center,
-+  so they need one of the beans to be `@Primary`.
- - Job configuration is resolved at runtime from the annotation (with superclass fallback for CGLIB proxies). Only bean references are registered so bean definitions stay Spring AOT friendly, and the annotation types are covered by GraalVM reachability metadata for native images.
- - Annotation attributes cover `timeZone`, `jobParameter`, `monitorExecution`, `failover`, `misfire`,
-   `maxTimeDiffSeconds`, `reconcileIntervalMinutes`, `jobShardingStrategyType`,
+diff --git a/docs/content/user-manual/usage/job-api/job-interface.cn.md b/docs/content/user-manual/usage/job-api/job-interface.cn.md
+index dc19524f3..71fdae3ce 100644
+--- a/docs/content/user-manual/usage/job-api/job-interface.cn.md
++++ b/docs/content/user-manual/usage/job-api/job-interface.cn.md
+@@ -191,7 +191,7 @@ ElasticJob 把令牌和作业的其他数据一起保存在注册中心。这些
+ 
+ ElasticJob 会在启动执行前检查令牌，但无法停止已经在运行的执行。这样的执行可能在其他实例接管分片项之后仍然写入下游系统。
+ 
+-实例与注册中心的连接中断期间，ElasticJob 会暂停该作业。使用 etcd 时，ElasticJob 在按下文所述认定会话已丢失时才暂停该作业。该实例上正在运行的分片项继续运行。尚未开始的分片项等待连接恢复，恢复后仅当分片项仍分配给本实例时才运行；如果在等待期间关闭作业，这些分片项不会运行。
++实例与注册中心的连接中断期间，ElasticJob 会暂停该作业。使用 etcd 时，ElasticJob 在按下文所述认定会话已丢失时才暂停该作业。该实例上正在运行的分片项继续运行。尚未开始的分片项等待连接恢复，恢复后仅当分片项仍分配给本实例时才运行；如果在等待期间关闭作业，这些分片项不会运行。应用通过 `ScheduleJobBootstrap#pause()` 暂停的作业不会在连接恢复时被恢复，它保持暂停，直到调用 `resume()`。如果在连接中断期间调用 `resume()`，作业在连接恢复后才被恢复。
+ 
+ 如果连接中断得太久、会话可能过期，ElasticJob 会把会话视为已丢失：使用 ZooKeeper 时是在中断达到会话超时时间的四分之一时（只要服务端响应的延迟不超过会话超时时间的十二分之一，就早于服务端让会话过期），使用 Nacos 时是在达到四分之三时，使用 etcd 时是在会话租约超过该时间的四分之三没有续约成功时。此后其他实例可能接管这些分片项，因此 ElasticJob 会中断正在运行的分片项，并且不再启动等待中的分片项。进程被暂停（例如长时间 GC）的实例，要等恢复运行后才知道会话已丢失。忽略中断的作业会继续运行，见[执行超时](#执行超时)。
+ 
+diff --git a/docs/content/user-manual/usage/job-api/job-interface.en.md b/docs/content/user-manual/usage/job-api/job-interface.en.md
+index 70d3ac425..98f0825c4 100644
+--- a/docs/content/user-manual/usage/job-api/job-interface.en.md
++++ b/docs/content/user-manual/usage/job-api/job-interface.en.md
+@@ -191,7 +191,7 @@ ElasticJob keeps the tokens with the data of the job in the registry center. Aft
+ 
+ ElasticJob checks the token before it starts an execution. It cannot stop an execution which is already running. Such an execution can still write after another instance has taken over its sharding item.
+ 
+-While an instance has lost its connection to the registry center, ElasticJob pauses the job. With etcd, ElasticJob pauses the job only once it treats the session as lost, as described below. The sharding items which are running on that instance keep running. The ones which have not started wait for the connection, and then run only if they are still assigned to the instance. They are not run if the job is shut down while they wait.
++While an instance has lost its connection to the registry center, ElasticJob pauses the job. With etcd, ElasticJob pauses the job only once it treats the session as lost, as described below. The sharding items which are running on that instance keep running. The ones which have not started wait for the connection, and then run only if they are still assigned to the instance. They are not run if the job is shut down while they wait. A job which the application has paused with `ScheduleJobBootstrap#pause()` is not resumed when the connection is restored, it stays paused until `resume()` is called. When `resume()` is called while the connection is lost, the job is resumed once the connection is restored.
+ 
+ If the connection stays interrupted for so long that the session may expire, ElasticJob treats the session as lost: with ZooKeeper after a quarter of the session timeout, which is before the server can expire the session unless its responses arrive more than a twelfth of the session timeout late, with Nacos after three quarters of it, and with etcd once the session lease has not been renewed for three quarters of it. Another instance may take the sharding items over then, so ElasticJob interrupts the running ones and does not start the waiting ones. An instance which is paused, for example by a long garbage collection, learns of the loss only once it runs again. A job which ignores the interruption keeps running, see [Execution Timeout](#execution-timeout).
+ 
