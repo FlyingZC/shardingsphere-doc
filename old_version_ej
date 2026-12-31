@@ -1,255 +1,133 @@
-commit 89dc043bf93bf9cda14372196d649cf0d8bc04a5
-Author: Mohit Rawat <rawatmohit17906@gmail.com>
-Date:   Thu Dec 31 13:15:24 2026 +0530
+commit 8da2dc55dbf7d522de31da2595fa554458a3e013
+Author: 龙骑士k <37928252+dragonknightk@users.noreply.github.com>
+Date:   Thu Dec 31 16:50:29 2026 +0800
 
-    Fix the favicon and dead links in the docs (#2927)
+    Document JobOperateAPI disable and enable behavior and server state (#2935)
     
-    * Fix the favicon and dead links in the docs
+    * Document JobOperateAPI disable and enable behavior and server state
     
-    The favicon.html override hardcodes
-    https://shardingsphere.apache.org/elasticjob/images/favicon.png, which
-    returns 404 on every page. Delete it, so that the favicon partial of
-    the theme is used. It builds the URL from the base URL, so it points
-    at /elasticjob/current/images/favicon.png, and at
-    /elasticjob/<version>/images/favicon.png in a release build.
+    Closes issue 2777
     
-    Also:
-    - Delete style.html, which no layout includes.
-    - Replace the maven-badges and Travis badges of the overview page
-      with the Maven Central and GitHub Workflow badges of the READMEs.
-    - Remove the links of the 10 companies on the users page whose host
-      names no longer resolve, and of the CSDN article in the blog list.
-      The names and the article title stay.
+    Changes proposed in this pull request:
+    - Document in the English and Chinese operation API guides that server status is stored in `servers/<ip>` per job without changing `config`.
+    - Document the `null` parameter forms, argument checks when both are `null`, and server node creation when both are given.
+    - Document that running executions continue, updates schedule resharding for the next trigger, and `staticSharding` skips resharding without running disabled servers.
+    - Document how `JobConfiguration#disabled` overwrites `servers/<ip>` on startup or restart while a reconnect restores the node only when absent.
+    - Verify all documented behaviors against `JobOperateAPIImpl`, `ServerService`, startup setup, and sharding and reconnect listeners, with no code changes.
     
-    Fixes #2804.
+    Signed-off-by: DragonKnightK <37928252+dragonknightk@users.noreply.github.com>
     
-    Generated-by: Kiro 1.7.54 (Claude Sonnet 5.6, Claude Opus 5.5)
+    * Add release note for JobOperateAPI disable and enable docs
     
-    * Add the documentation fixes to the 3.0.6 release notes
+    Closes issue 2777
     
-    Generated-by: OpenAI Codex
+    Changes proposed in this pull request:
+    - Document in the English and Chinese operation API guides that server status is stored in `servers/<ip>` per job without changing `config`.
+    - Document the `null` parameter forms, argument checks when both are `null`, and server node creation when both are given.
+    - Document that running executions continue, updates schedule resharding for the next trigger, and `staticSharding` skips resharding without running disabled servers.
+    - Document how `JobConfiguration#disabled` overwrites `servers/<ip>` on startup or restart while a reconnect restores the node only when absent.
+    - Add a matching `Doc:` entry under `3.0.6-SNAPSHOT` bug fixes in `RELEASE-NOTES.md`.
+    - Verify all documented behaviors against `JobOperateAPIImpl`, `ServerService`, startup setup, and sharding and reconnect listeners, with no code changes.
+    
+    Signed-off-by: DragonKnightK <37928252+dragonknightk@users.noreply.github.com>
+    
+    ---------
+    
+    Signed-off-by: DragonKnightK <37928252+dragonknightk@users.noreply.github.com>
 
-diff --git a/docs/content/blog/_index.cn.md b/docs/content/blog/_index.cn.md
-index 4dbbcaf88..aeaeda428 100644
---- a/docs/content/blog/_index.cn.md
-+++ b/docs/content/blog/_index.cn.md
-@@ -21,6 +21,6 @@ chapter = true
+diff --git a/docs/content/user-manual/usage/operation-api/_index.cn.md b/docs/content/user-manual/usage/operation-api/_index.cn.md
+index 68bfa0f49..51ad6fb3b 100644
+--- a/docs/content/user-manual/usage/operation-api/_index.cn.md
++++ b/docs/content/user-manual/usage/operation-api/_index.cn.md
+@@ -65,25 +65,35 @@ ElasticJob 提供了 Java API，可以通过直接对注册中心进行操作的
  
- * 2015-11 [高可用架构群分享：新一代分布式任务调度框架，elastic-job开源项目的10项特性](http://mp.weixin.qq.com/s?__biz=MzAwMDU1MTE1OQ==&mid=401047377&idx=1&sn=2a88e5b10d80e2b8bee289abd2fe4bd1&scene=23&srcid=1105c4GbpUGl6I6PyvRsRWxJ#rd)
+ ### 禁用作业
  
--* 2015-11 [CSDN专访：深度解读分布式作业调度框架elastic-job](http://www.csdn.net/article/2015-11-23/2826304)
-+* 2015-11 CSDN专访：深度解读分布式作业调度框架elastic-job
+-禁用作业将会导致分布式的其他作业触发重新分片。
+-
+ 方法签名：`void disable(String jobName, String serverIp)`
  
- * 2015-09 [InfoQ新闻：当当开源elastic-job，分布式作业调度框架](http://www.infoq.com/cn/news/2015/09/dangdang-elastic-job)
-diff --git a/docs/content/overview/_index.cn.md b/docs/content/overview/_index.cn.md
-index 9bbe86595..a815b3cf5 100644
---- a/docs/content/overview/_index.cn.md
-+++ b/docs/content/overview/_index.cn.md
-@@ -21,8 +21,8 @@ ElasticJob 已于 2020 年 5 月 28 日成为 [Apache ShardingSphere](https://sh
+ * **Parameters:**
+-  * jobName — 作业名称
+-  * serverIp — 作业服务器 IP 地址
++  * jobName — 作业名称；为 `null` 时作用于所有包含该服务器 `servers/<ip>` 节点的作业
++  * serverIp — 作业服务器 IP 地址；为 `null` 时作用于 `jobName` 下的所有服务器
++
++向注册中心中每个目标作业的 `servers/<ip>` 节点写入 `DISABLED`。该方法不会修改 `config` 节点，因此注册中心中保存的作业配置里的 `disabled` 字段保持不变（例如仍为 `false`）。
++
++`jobName` 和 `serverIp` 至少需要指定一个，两者同时为 `null` 会抛出 `IllegalArgumentException`。如果指定了作业名称而该作业不存在，将抛出 `IllegalArgumentException`，且不会写入任何数据。当作业已存在且同时指定了 `jobName` 和 `serverIp` 时，若 `servers/<ip>` 节点尚不存在则会创建该节点。
++
++正在运行中的作业执行不会被中断。更新 `servers/<ip>` 节点会标记作业在下一次触发时重新分片，被禁用的服务器在下一次分片中不会获得任何分片项。如果启用了 `staticSharding` 且作业已经完成分片，更新 `servers/<ip>` 不会触发重新分片，但被禁用的服务器在后续触发时同样不会获得任何分片项。
  
- [![GitHub release](https://img.shields.io/github/release/apache/shardingsphere-elasticjob.svg)](https://github.com/apache/shardingsphere-elasticjob/releases)
+-如果指定了作业名称而该作业不存在，将抛出 `IllegalArgumentException`，且不会写入任何数据。
++`JobConfiguration#disabled` 控制的是实例启动时写入 `servers/<ip>` 的初始状态，而非运行时的禁用操作。作业实例启动或重启时，会按照生效的 `JobConfiguration#disabled`（来自注册中心保存的 `config` 节点，或在 `config` 尚不存在或 `overwrite` 为 `true` 时来自本地配置）将 `servers/<ip>` 覆写为 `DISABLED` 或 `ENABLED`。因此，通过该 API 禁用的服务器在以生效的 `disabled=false` 重启进程后会重新变为启用状态。运行中的实例与注册中心重新连接时，如果 `servers/<ip>` 节点仍然存在则保持原状态不变，仅在节点不存在时（例如断连期间被其他实例当作离线服务器清理后）才按注册中心保存的 `JobConfiguration#disabled` 恢复该节点。
  
--[![Maven Status](https://maven-badges.herokuapp.com/maven-central/org.apache.shardingsphere.elasticjob/elasticjob/badge.svg)](https://maven-badges.herokuapp.com/maven-central/org.apache.shardingsphere.elasticjob/elasticjob)
--[![Build Status](https://secure.travis-ci.org/apache/shardingsphere-elasticjob.png?branch=master)](https://travis-ci.org/apache/shardingsphere-elasticjob)
-+[![Maven Status](https://img.shields.io/maven-central/v/org.apache.shardingsphere.elasticjob/elasticjob)](https://central.sonatype.com/artifact/org.apache.shardingsphere.elasticjob/elasticjob)
-+[![GitHub Workflow](https://img.shields.io/github/actions/workflow/status/apache/shardingsphere-elasticjob/maven.yml?branch=master)](https://github.com/apache/shardingsphere-elasticjob/actions/workflows/maven.yml?query=branch%3Amaster)
- [![Coverage Status](https://coveralls.io/repos/github/apache/shardingsphere-elasticjob/badge.svg?branch=master)](https://coveralls.io/github/apache/shardingsphere-elasticjob?branch=master)
+ ### 启用作业
  
- ## 简介
-diff --git a/docs/content/overview/_index.en.md b/docs/content/overview/_index.en.md
-index 70db7eefd..2b06d7d6c 100644
---- a/docs/content/overview/_index.en.md
-+++ b/docs/content/overview/_index.en.md
-@@ -25,8 +25,8 @@ Welcome communicate with community via [mail list](mailto:dev@shardingsphere.apa
+ 方法签名：`void enable(String jobName, String serverIp)`
  
- [![GitHub release](https://img.shields.io/github/release/apache/shardingsphere-elasticjob.svg)](https://github.com/apache/shardingsphere-elasticjob/releases)
+ * **Parameters:**
+-  * jobName — 作业名称
+-  * serverIp — 作业服务器 IP 地址
++  * jobName — 作业名称；为 `null` 时作用于所有包含该服务器 `servers/<ip>` 节点的作业
++  * serverIp — 作业服务器 IP 地址；为 `null` 时作用于 `jobName` 下的所有服务器
++
++向注册中心中每个目标作业的 `servers/<ip>` 节点写入 `ENABLED`。该方法不会修改 `config` 节点，因此注册中心中保存的作业配置里的 `disabled` 字段保持不变。
++
++`jobName` 和 `serverIp` 至少需要指定一个，两者同时为 `null` 会抛出 `IllegalArgumentException`。如果指定了作业名称而该作业不存在，将抛出 `IllegalArgumentException`，且不会写入任何数据。当作业已存在且同时指定了 `jobName` 和 `serverIp` 时，若 `servers/<ip>` 节点尚不存在则会创建该节点。
++
++正在运行中的作业执行不会被中断。更新 `servers/<ip>` 节点会标记作业在下一次触发时重新分片，重新启用的服务器在下一次分片中可以再次获得分片项。如果启用了 `staticSharding` 且作业已经完成分片，更新 `servers/<ip>` 不会触发重新分片，重新启用的服务器会恢复执行仍分配给它的分片项。
  
--[![Maven Status](https://maven-badges.herokuapp.com/maven-central/org.apache.shardingsphere.elasticjob/elasticjob/badge.svg)](https://maven-badges.herokuapp.com/maven-central/org.apache.shardingsphere.elasticjob/elasticjob)
--[![Build Status](https://secure.travis-ci.org/apache/shardingsphere-elasticjob.png?branch=master)](https://travis-ci.org/apache/shardingsphere-elasticjob)
-+[![Maven Status](https://img.shields.io/maven-central/v/org.apache.shardingsphere.elasticjob/elasticjob)](https://central.sonatype.com/artifact/org.apache.shardingsphere.elasticjob/elasticjob)
-+[![GitHub Workflow](https://img.shields.io/github/actions/workflow/status/apache/shardingsphere-elasticjob/maven.yml?branch=master)](https://github.com/apache/shardingsphere-elasticjob/actions/workflows/maven.yml?query=branch%3Amaster)
- [![Coverage Status](https://coveralls.io/repos/github/apache/shardingsphere-elasticjob/badge.svg?branch=master)](https://coveralls.io/github/apache/shardingsphere-elasticjob?branch=master)
+-如果指定了作业名称而该作业不存在，将抛出 `IllegalArgumentException`，且不会写入任何数据。
++启动、重启和重连时遵循与 `disable` 相同的 `JobConfiguration#disabled` 规则。重启进程会按生效的 `JobConfiguration#disabled` 覆写 `servers/<ip>`，因此通过该 API 启用的服务器若以生效的 `disabled=true` 重启，会重新变为禁用状态。与注册中心重连时，若 `servers/<ip>` 节点仍然存在则保持原状态不变，仅在节点不存在时才按注册中心保存的 `JobConfiguration#disabled` 写入。
  
- ## Introduction
-diff --git a/docs/content/powered-by/_index.cn.md b/docs/content/powered-by/_index.cn.md
-index edcf452ef..480a2c527 100644
---- a/docs/content/powered-by/_index.cn.md
-+++ b/docs/content/powered-by/_index.cn.md
-@@ -21,14 +21,14 @@ chapter = true
-     <li><a href="http://www.3songshu.com/" rel="nofollow">三只松鼠</a></li>
-     <li><a href="http://www.bessky.cn/" rel="nofollow">宝视佳</a></li>
-     <li><a href="https://www.haizol.com/" rel="nofollow">海智在线</a></li>
--    <li><a href="http://www.xiu.com/" rel="nofollow">走秀网</a></li>
-+    <li>走秀网</li>
-     <li><a href="https://www.homedo.com/" rel="nofollow">河姆渡</a></li>
-     <li><a href="http://www.eavic.com/" rel="nofollow">中航电子采购平台</a></li>
-     <li><a href="http://www.b5cai.com/" rel="nofollow">帮5采</a></li>
-     <li><a href="https://www.chunbo.com/" rel="nofollow">春播</a></li>
-     <li><a href="https://www.cnhnb.com/" rel="nofollow">惠农网</a></li>
-     <li><a href="https://www.dazong.com/" rel="nofollow">飞马大宗</a></li>
--    <li><a href="https://www.yunyangtao.com/" rel="nofollow">洋桃跨境供应链</a></li>
-+    <li>洋桃跨境供应链</li>
-     <li><a href="https://www.dg-mall.com/" rel="nofollow">点购集团</a></li>
-     <li><a href="https://nexposter.com/" rel="nofollow">晶泓科技</a></li>
-     <li><a href="https://www.jd.com/" rel="nofollow">京东</a></li>
-@@ -57,7 +57,7 @@ chapter = true
-     <li><a href="http://www.yunjiacloud.com/" rel="nofollow">云嘉云计算</a></li>
-     <li><a href="https://www.joyowo.com/" rel="nofollow">金柚网</a></li>
-     <li><a href="https://www.treebear.cn/" rel="nofollow">树熊网络</a></li>
--    <li><a href="https://www.szdgri.com/" rel="nofollow">南方电网深圳数研院</a></li>
-+    <li>南方电网深圳数研院</li>
- </ul>
+ ### 停止调度作业
  
- ### 出行
-@@ -82,7 +82,7 @@ chapter = true
- ### 房地产
- <ul>
-     <li><a href="http://www.ziroom.com/" rel="nofollow">自如网</a></li>
--    <li><a href="https://www.ucommune.com/" rel="nofollow">优客工场</a></li>
-+    <li>优客工场</li>
-     <li><a href="https://www.lianjia.com/" rel="nofollow">链家网</a></li>
- </ul>
+diff --git a/docs/content/user-manual/usage/operation-api/_index.en.md b/docs/content/user-manual/usage/operation-api/_index.en.md
+index 1898a8a99..6e705cb61 100644
+--- a/docs/content/user-manual/usage/operation-api/_index.en.md
++++ b/docs/content/user-manual/usage/operation-api/_index.en.md
+@@ -65,25 +65,35 @@ Method signature: `void trigger(String jobName)`
  
-@@ -100,7 +100,7 @@ chapter = true
- <ul>
-     <li><a href="https://g.10086.cn/" rel="nofollow">咪咕互娱</a></li>
-     <li><a href="https://www.motie.com/" rel="nofollow">磨铁文学</a></li>
--    <li><a href="http://changemax.cn/" rel="nofollow">松鼠白菜</a></li>
-+    <li>松鼠白菜</li>
- </ul>
+ ### Disable job
  
- ### 新闻资讯
-@@ -120,13 +120,13 @@ chapter = true
+-Disabling a job will cause other distributed jobs to trigger resharding.
+-
+ Method signature: `void disable(String jobName, String serverIp)`
  
- ### 物联网
- <ul>
--    <li><a href="https://thinkiot.lenovo.com/" rel="nofollow">联想懂的通信</a></li>
-+    <li>联想懂的通信</li>
-     <li><a href="http://www.neoway.com/" rel="nofollow">有方科技</a></li>
-     <li><a href="https://www.gizwits.com/" rel="nofollow">机智云</a></li>
-     <li><a href="http://www.gdyuanpeng.com/" rel="nofollow">沅朋物联</a></li>
-     <li><a href="https://www.g7.com.cn/" rel="nofollow">汇通天下</a></li>
-     <li><a href="http://www.glsx.com.cn/">广联赛讯</a></li>
--    <li><a href="https://sunwuu.com">商物云</a></li>
-+    <li>商物云</li>
- </ul>
+ * **Parameters:**
+-  * jobName — Job name
+-  * serverIp — job server IP address
++  * jobName — Job name, or `null` to address `serverIp` in every job that has a `servers/<ip>` node for it
++  * serverIp — Job server IP address, or `null` to address every server of `jobName`
++
++Writes `DISABLED` to the `servers/<ip>` node of each target job in the registry center. It does not modify the `config` node, so `disabled` in the stored job configuration stays unchanged (for example, `false`).
++
++At least one of `jobName` and `serverIp` must be non-null; passing `null` for both throws `IllegalArgumentException`. An `IllegalArgumentException` is thrown, and nothing is written, if a job name is given and the job does not exist. When both `jobName` and `serverIp` are given for an existing job, `servers/<ip>` is created if it does not exist yet.
++
++Running executions are not interrupted. Updating `servers/<ip>` marks the job for resharding at the next trigger, and the disabled server receives no sharding items at the next sharding. If `staticSharding` is enabled and the job has already been sharded, updating `servers/<ip>` does not trigger resharding, though the disabled server still receives no sharding items on subsequent triggers.
  
- ### 软件开发及服务
-@@ -138,15 +138,15 @@ chapter = true
-     <li><a href="http://www.leimingtech.com/" rel="nofollow">雷铭科技</a></li>
-     <li><a href="https://www.zyzc8.com/" rel="nofollow">众畅网络科技</a></li>
-     <li><a href="http://www.deepdraw.cn/" rel="nofollow">深绘智能</a></li>
--    <li><a href="https://www.go-future.cn/" rel="nofollow">未来信封</a></li>
--    <li><a href="http://www.gzcss.net/" rel="nofollow">广州中软信息技术有限公司</a></li>
-+    <li>未来信封</li>
-+    <li>广州中软信息技术有限公司</li>
-     <li><a href="https://www.shb.ltd/" rel="nofollow">售后宝</a></li>
- </ul>
+-An `IllegalArgumentException` is thrown, and nothing is written, if a job name is given and the job does not exist.
++`JobConfiguration#disabled` controls what a starting instance writes to `servers/<ip>`, rather than runtime disabling. When a job instance starts or restarts, it overwrites its `servers/<ip>` node with `DISABLED` or `ENABLED` according to the effective `JobConfiguration#disabled` (read from the stored `config` node, or from the local configuration when `config` does not exist yet or `overwrite` is `true`). As a result, a server disabled through this API is enabled again when its process restarts with effective `disabled=false`. When a running instance reconnects to the registry center, it keeps an existing `servers/<ip>` node unchanged and writes the status from the stored `JobConfiguration#disabled` only if the node is absent, for example because another instance removed it as an offline server during the disconnection.
  
- ### 医疗健康
- <ul>
-     <li><a href="https://www.hh.global/" rel="nofollow">健合集团</a></li>
--    <li><a href="http://www.yunyichina.cn/" rel="nofollow">云医科技</a></li>
-+    <li>云医科技</li>
-     <li><a href="https://www.120yibao.com/" rel="nofollow">壹宝健康</a></li>
-     <li><a href="https://www.sytown.cn/" rel="nofollow">尚一健康</a></li>
- </ul>
-diff --git a/docs/content/powered-by/_index.en.md b/docs/content/powered-by/_index.en.md
-index ea6b10734..04708dc62 100644
---- a/docs/content/powered-by/_index.en.md
-+++ b/docs/content/powered-by/_index.en.md
-@@ -21,14 +21,14 @@ Total: 83 companies.
-     <li><a href="http://www.3songshu.com/" rel="nofollow">Three Squirrels</a></li>
-     <li><a href="http://www.bessky.cn/" rel="nofollow">BESSKY</a></li>
-     <li><a href="https://www.haizol.com/" rel="nofollow">HAI ZOL</a></li>
--    <li><a href="http://www.xiu.com/" rel="nofollow">Xiu</a></li>
-+    <li>Xiu</li>
-     <li><a href="https://www.homedo.com/" rel="nofollow">homedo</a></li>
-     <li><a href="http://www.eavic.com/" rel="nofollow">AVIC B2B ONLINE TRADING OLATRORM</a></li>
-     <li><a href="http://www.b5cai.com/" rel="nofollow">GShopper</a></li>
-     <li><a href="https://www.chunbo.com/" rel="nofollow">ChunBo</a></li>
-     <li><a href="https://www.cnhnb.com/" rel="nofollow">HuiNong</a></li>
-     <li><a href="https://www.dazong.com/" rel="nofollow">DaZong</a></li>
--    <li><a href="https://www.yunyangtao.com/" rel="nofollow">YangSC</a></li>
-+    <li>YangSC</li>
-     <li><a href="https://www.dg-mall.com/" rel="nofollow">DG-Mail</a></li>
-     <li><a href="https://nexposter.com/" rel="nofollow">Nex Poster</a></li>
-     <li><a href="https://www.jd.com/" rel="nofollow">JD</a></li>
-@@ -57,7 +57,7 @@ Total: 83 companies.
-     <li><a href="http://www.yunjiacloud.com/" rel="nofollow">YunJia cloud</a></li>
-     <li><a href="https://www.joyowo.com/" rel="nofollow">Joyowo</a></li>
-     <li><a href="https://www.treebear.cn/" rel="nofollow">Tree Bear</a></li>
--    <li><a href="https://www.szdgri.com/" rel="nofollow">南方电网深圳数研院</a></li>
-+    <li>南方电网深圳数研院</li>
- </ul>
+ ### Enable job
  
- ### Transportation
-@@ -82,7 +82,7 @@ Total: 83 companies.
- ### Real Estate
- <ul>
-     <li><a href="http://www.ziroom.com/" rel="nofollow">ZIroom</a></li>
--    <li><a href="https://www.ucommune.com/" rel="nofollow">UCommune</a></li>
-+    <li>UCommune</li>
-     <li><a href="https://www.lianjia.com/" rel="nofollow">LianJia</a></li>
- </ul>
+ Method signature: `void enable(String jobName, String serverIp)`
  
-@@ -100,7 +100,7 @@ Total: 83 companies.
- <ul>
-     <li><a href="https://g.10086.cn/" rel="nofollow">MiguFun</a></li>
-     <li><a href="https://www.motie.com/" rel="nofollow">motie</a></li>
--    <li><a href="http://changemax.cn/" rel="nofollow">squirrel</a></li>
-+    <li>squirrel</li>
- </ul>
+ * **Parameters:**
+-  * jobName — Job name
+-  * serverIp — job server IP address
++  * jobName — Job name, or `null` to address `serverIp` in every job that has a `servers/<ip>` node for it
++  * serverIp — Job server IP address, or `null` to address every server of `jobName`
++
++Writes `ENABLED` to the `servers/<ip>` node of each target job in the registry center. It does not modify the `config` node, so `disabled` in the stored job configuration stays unchanged.
++
++At least one of `jobName` and `serverIp` must be non-null; passing `null` for both throws `IllegalArgumentException`. An `IllegalArgumentException` is thrown, and nothing is written, if a job name is given and the job does not exist. When both `jobName` and `serverIp` are given for an existing job, `servers/<ip>` is created if it does not exist yet.
++
++Running executions are not interrupted. Updating `servers/<ip>` marks the job for resharding at the next trigger, so the enabled server can receive sharding items again at the next sharding. If `staticSharding` is enabled and the job has already been sharded, updating `servers/<ip>` does not trigger resharding, and the enabled server resumes any sharding items still assigned to it.
  
- ### News
-@@ -120,13 +120,13 @@ Total: 83 companies.
+-An `IllegalArgumentException` is thrown, and nothing is written, if a job name is given and the job does not exist.
++Startup, restart, and reconnect follow the same `JobConfiguration#disabled` rules as `disable`. Restarting the process overwrites `servers/<ip>` from the effective `JobConfiguration#disabled`, so a server enabled through this API is disabled again if it restarts with effective `disabled=true`. Reconnecting to the registry center keeps an existing `servers/<ip>` node unchanged and writes the status from the stored `JobConfiguration#disabled` only if the node is absent.
  
- ### Internet of Things
- <ul>
--    <li><a href="https://thinkiot.lenovo.com/" rel="nofollow">Lenovo</a></li>
-+    <li>Lenovo</li>
-     <li><a href="http://www.neoway.com/" rel="nofollow">Neoway</a></li>
-     <li><a href="https://www.gizwits.com/" rel="nofollow">Gizwits</a></li>
-     <li><a href="http://www.gdyuanpeng.com/" rel="nofollow">YY Cloud</a></li>
-     <li><a href="https://www.g7.com.cn/" rel="nofollow">G7</a></li>
-     <li><a href="http://www.glsx.com.cn/">ShenzhenGuangliansaixun Co., LTD.</a></li>
--    <li><a href="https://sunwuu.com">Guangzhou shang mai network technology co. LTD</a></li>
-+    <li>Guangzhou shang mai network technology co. LTD</li>
- </ul>
+ ### Shutdown scheduling job
  
- ### Software Development Services
-@@ -138,15 +138,15 @@ Total: 83 companies.
-     <li><a href="http://www.leimingtech.com/" rel="nofollow">LeiMing</a></li>
-     <li><a href="https://www.zyzc8.com/" rel="nofollow">ZhongChuang Technology</a></li>
-     <li><a href="http://www.deepdraw.cn/" rel="nofollow">DeepDraw</a></li>
--    <li><a href="https://www.go-future.cn/" rel="nofollow">WeiLaiXinFeng</a></li>
--    <li><a href="http://www.gzcss.net/" rel="nofollow">Guangzhou Zhongruan</a></li>
-+    <li>WeiLaiXinFeng</li>
-+    <li>Guangzhou Zhongruan</li>
-     <li><a href="https://www.shb.ltd/" rel="nofollow">PubLink</a></li>
- </ul>
- 
- ### Health Care
- <ul>
-     <li><a href="https://www.hh.global/" rel="nofollow">H&H Global</a></li>
--    <li><a href="http://www.yunyichina.cn/" rel="nofollow">Glory</a></li>
-+    <li>Glory</li>
-     <li><a href="https://www.120yibao.com/" rel="nofollow">YIBAO</a></li>
-     <li><a href="https://www.sytown.cn/" rel="nofollow">SYTown</a></li>
- </ul>
-diff --git a/docs/layouts/partials/favicon.html b/docs/layouts/partials/favicon.html
-deleted file mode 100644
-index 28f32334b..000000000
---- a/docs/layouts/partials/favicon.html
-+++ /dev/null
-@@ -1 +0,0 @@
--<link rel="shortcut icon" href="https://shardingsphere.apache.org/elasticjob/images/favicon.png" type="image/x-icon" />
-diff --git a/docs/layouts/partials/style.html b/docs/layouts/partials/style.html
-deleted file mode 100644
-index 5930018fd..000000000
---- a/docs/layouts/partials/style.html
-+++ /dev/null
-@@ -1,2 +0,0 @@
--<link rel="stylesheet" href="http://cdn.bootcss.com/highlight.js/9.8.0/styles/monokai-sublime.min.css">
--<link rel="stylesheet" href="https://shardingsphere.apache.org/elasticjob/current/lite/css/style.css">
-\ No newline at end of file
