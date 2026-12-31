@@ -1,42 +1,255 @@
-commit bf9c5425bf2c8e888f4cb0a433a6675df658a662
-Author: Hengqian Ling <linghengqian@outlook.com>
-Date:   Thu Dec 31 09:28:41 2026 +0800
+commit 89dc043bf93bf9cda14372196d649cf0d8bc04a5
+Author: Mohit Rawat <rawatmohit17906@gmail.com>
+Date:   Thu Dec 31 13:15:24 2026 +0530
 
-    Keep the RDB tracing data source out of the Spring Boot DataSource beans (#2921)
+    Fix the favicon and dead links in the docs (#2927)
     
-    * Keep the RDB tracing data source out of the Spring Boot DataSource beans
+    * Fix the favicon and dead links in the docs
     
-    * Add the release note of #2921
+    The favicon.html override hardcodes
+    https://shardingsphere.apache.org/elasticjob/images/favicon.png, which
+    returns 404 on every page. Delete it, so that the favicon partial of
+    the theme is used. It builds the URL from the base URL, so it points
+    at /elasticjob/current/images/favicon.png, and at
+    /elasticjob/<version>/images/favicon.png in a release build.
+    
+    Also:
+    - Delete style.html, which no layout includes.
+    - Replace the maven-badges and Travis badges of the overview page
+      with the Maven Central and GitHub Workflow badges of the READMEs.
+    - Remove the links of the 10 companies on the users page whose host
+      names no longer resolve, and of the CSDN article in the blog list.
+      The names and the article title stay.
+    
+    Fixes #2804.
+    
+    Generated-by: Kiro 1.7.54 (Claude Sonnet 5.6, Claude Opus 5.5)
+    
+    * Add the documentation fixes to the 3.0.6 release notes
+    
+    Generated-by: OpenAI Codex
 
-diff --git a/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md b/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md
-index b247a7a88..8c7b53e88 100644
---- a/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md
-+++ b/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md
-@@ -35,6 +35,11 @@ elasticjob:
-     type: RDB
- ```
+diff --git a/docs/content/blog/_index.cn.md b/docs/content/blog/_index.cn.md
+index 4dbbcaf88..aeaeda428 100644
+--- a/docs/content/blog/_index.cn.md
++++ b/docs/content/blog/_index.cn.md
+@@ -21,6 +21,6 @@ chapter = true
  
-+配置了 `elasticjob.tracing.data-source.url`、`username`、`password` 和 `driver-class-name` 时，事件追踪数据通过独立的数据源存储。
-+Starter 不会将它注册为 Bean，因此应用的 `DataSource` Bean 以及依赖它们的 Spring Boot 自动配置不受影响。
-+该数据源随 Spring 容器一同关闭。
-+如果应用自行定义了名为 `tracingDataSource` 的 `DataSource` Bean，事件追踪改用该 Bean。
-+
- ## Micrometer 与 Prometheus
+ * 2015-11 [高可用架构群分享：新一代分布式任务调度框架，elastic-job开源项目的10项特性](http://mp.weixin.qq.com/s?__biz=MzAwMDU1MTE1OQ==&mid=401047377&idx=1&sn=2a88e5b10d80e2b8bee289abd2fe4bd1&scene=23&srcid=1105c4GbpUGl6I6PyvRsRWxJ#rd)
  
- 应用提供 Micrometer `MeterRegistry` Bean 时，Starter 会同时为作业添加类型为 `MICROMETER` 的 `TracingConfiguration`。Prometheus 导出由应用提供的 Prometheus registry 完成，ElasticJob 本身不创建 HTTP endpoint。
-diff --git a/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md b/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md
-index 4379e33aa..099cb9571 100644
---- a/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md
-+++ b/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md
-@@ -35,6 +35,11 @@ elasticjob:
-     type: RDB
- ```
+-* 2015-11 [CSDN专访：深度解读分布式作业调度框架elastic-job](http://www.csdn.net/article/2015-11-23/2826304)
++* 2015-11 CSDN专访：深度解读分布式作业调度框架elastic-job
  
-+If `elasticjob.tracing.data-source.url`, `username`, `password` and `driver-class-name` are set, the trace events are stored through a data source of their own.
-+The Starter does not register it as a bean, so the `DataSource` beans of the application and the Spring Boot auto configurations depending on them are not affected.
-+It is closed together with the application context.
-+If the application defines a `DataSource` bean named `tracingDataSource` itself, the tracing uses that one instead.
-+
- ## Micrometer and Prometheus
+ * 2015-09 [InfoQ新闻：当当开源elastic-job，分布式作业调度框架](http://www.infoq.com/cn/news/2015/09/dangdang-elastic-job)
+diff --git a/docs/content/overview/_index.cn.md b/docs/content/overview/_index.cn.md
+index 9bbe86595..a815b3cf5 100644
+--- a/docs/content/overview/_index.cn.md
++++ b/docs/content/overview/_index.cn.md
+@@ -21,8 +21,8 @@ ElasticJob 已于 2020 年 5 月 28 日成为 [Apache ShardingSphere](https://sh
  
- If an application provides a Micrometer `MeterRegistry` bean, the Starter also adds `TracingConfiguration` of type `MICROMETER` to jobs. A Prometheus registry can be used through Micrometer; no Prometheus endpoint is created by ElasticJob itself.
+ [![GitHub release](https://img.shields.io/github/release/apache/shardingsphere-elasticjob.svg)](https://github.com/apache/shardingsphere-elasticjob/releases)
+ 
+-[![Maven Status](https://maven-badges.herokuapp.com/maven-central/org.apache.shardingsphere.elasticjob/elasticjob/badge.svg)](https://maven-badges.herokuapp.com/maven-central/org.apache.shardingsphere.elasticjob/elasticjob)
+-[![Build Status](https://secure.travis-ci.org/apache/shardingsphere-elasticjob.png?branch=master)](https://travis-ci.org/apache/shardingsphere-elasticjob)
++[![Maven Status](https://img.shields.io/maven-central/v/org.apache.shardingsphere.elasticjob/elasticjob)](https://central.sonatype.com/artifact/org.apache.shardingsphere.elasticjob/elasticjob)
++[![GitHub Workflow](https://img.shields.io/github/actions/workflow/status/apache/shardingsphere-elasticjob/maven.yml?branch=master)](https://github.com/apache/shardingsphere-elasticjob/actions/workflows/maven.yml?query=branch%3Amaster)
+ [![Coverage Status](https://coveralls.io/repos/github/apache/shardingsphere-elasticjob/badge.svg?branch=master)](https://coveralls.io/github/apache/shardingsphere-elasticjob?branch=master)
+ 
+ ## 简介
+diff --git a/docs/content/overview/_index.en.md b/docs/content/overview/_index.en.md
+index 70db7eefd..2b06d7d6c 100644
+--- a/docs/content/overview/_index.en.md
++++ b/docs/content/overview/_index.en.md
+@@ -25,8 +25,8 @@ Welcome communicate with community via [mail list](mailto:dev@shardingsphere.apa
+ 
+ [![GitHub release](https://img.shields.io/github/release/apache/shardingsphere-elasticjob.svg)](https://github.com/apache/shardingsphere-elasticjob/releases)
+ 
+-[![Maven Status](https://maven-badges.herokuapp.com/maven-central/org.apache.shardingsphere.elasticjob/elasticjob/badge.svg)](https://maven-badges.herokuapp.com/maven-central/org.apache.shardingsphere.elasticjob/elasticjob)
+-[![Build Status](https://secure.travis-ci.org/apache/shardingsphere-elasticjob.png?branch=master)](https://travis-ci.org/apache/shardingsphere-elasticjob)
++[![Maven Status](https://img.shields.io/maven-central/v/org.apache.shardingsphere.elasticjob/elasticjob)](https://central.sonatype.com/artifact/org.apache.shardingsphere.elasticjob/elasticjob)
++[![GitHub Workflow](https://img.shields.io/github/actions/workflow/status/apache/shardingsphere-elasticjob/maven.yml?branch=master)](https://github.com/apache/shardingsphere-elasticjob/actions/workflows/maven.yml?query=branch%3Amaster)
+ [![Coverage Status](https://coveralls.io/repos/github/apache/shardingsphere-elasticjob/badge.svg?branch=master)](https://coveralls.io/github/apache/shardingsphere-elasticjob?branch=master)
+ 
+ ## Introduction
+diff --git a/docs/content/powered-by/_index.cn.md b/docs/content/powered-by/_index.cn.md
+index edcf452ef..480a2c527 100644
+--- a/docs/content/powered-by/_index.cn.md
++++ b/docs/content/powered-by/_index.cn.md
+@@ -21,14 +21,14 @@ chapter = true
+     <li><a href="http://www.3songshu.com/" rel="nofollow">三只松鼠</a></li>
+     <li><a href="http://www.bessky.cn/" rel="nofollow">宝视佳</a></li>
+     <li><a href="https://www.haizol.com/" rel="nofollow">海智在线</a></li>
+-    <li><a href="http://www.xiu.com/" rel="nofollow">走秀网</a></li>
++    <li>走秀网</li>
+     <li><a href="https://www.homedo.com/" rel="nofollow">河姆渡</a></li>
+     <li><a href="http://www.eavic.com/" rel="nofollow">中航电子采购平台</a></li>
+     <li><a href="http://www.b5cai.com/" rel="nofollow">帮5采</a></li>
+     <li><a href="https://www.chunbo.com/" rel="nofollow">春播</a></li>
+     <li><a href="https://www.cnhnb.com/" rel="nofollow">惠农网</a></li>
+     <li><a href="https://www.dazong.com/" rel="nofollow">飞马大宗</a></li>
+-    <li><a href="https://www.yunyangtao.com/" rel="nofollow">洋桃跨境供应链</a></li>
++    <li>洋桃跨境供应链</li>
+     <li><a href="https://www.dg-mall.com/" rel="nofollow">点购集团</a></li>
+     <li><a href="https://nexposter.com/" rel="nofollow">晶泓科技</a></li>
+     <li><a href="https://www.jd.com/" rel="nofollow">京东</a></li>
+@@ -57,7 +57,7 @@ chapter = true
+     <li><a href="http://www.yunjiacloud.com/" rel="nofollow">云嘉云计算</a></li>
+     <li><a href="https://www.joyowo.com/" rel="nofollow">金柚网</a></li>
+     <li><a href="https://www.treebear.cn/" rel="nofollow">树熊网络</a></li>
+-    <li><a href="https://www.szdgri.com/" rel="nofollow">南方电网深圳数研院</a></li>
++    <li>南方电网深圳数研院</li>
+ </ul>
+ 
+ ### 出行
+@@ -82,7 +82,7 @@ chapter = true
+ ### 房地产
+ <ul>
+     <li><a href="http://www.ziroom.com/" rel="nofollow">自如网</a></li>
+-    <li><a href="https://www.ucommune.com/" rel="nofollow">优客工场</a></li>
++    <li>优客工场</li>
+     <li><a href="https://www.lianjia.com/" rel="nofollow">链家网</a></li>
+ </ul>
+ 
+@@ -100,7 +100,7 @@ chapter = true
+ <ul>
+     <li><a href="https://g.10086.cn/" rel="nofollow">咪咕互娱</a></li>
+     <li><a href="https://www.motie.com/" rel="nofollow">磨铁文学</a></li>
+-    <li><a href="http://changemax.cn/" rel="nofollow">松鼠白菜</a></li>
++    <li>松鼠白菜</li>
+ </ul>
+ 
+ ### 新闻资讯
+@@ -120,13 +120,13 @@ chapter = true
+ 
+ ### 物联网
+ <ul>
+-    <li><a href="https://thinkiot.lenovo.com/" rel="nofollow">联想懂的通信</a></li>
++    <li>联想懂的通信</li>
+     <li><a href="http://www.neoway.com/" rel="nofollow">有方科技</a></li>
+     <li><a href="https://www.gizwits.com/" rel="nofollow">机智云</a></li>
+     <li><a href="http://www.gdyuanpeng.com/" rel="nofollow">沅朋物联</a></li>
+     <li><a href="https://www.g7.com.cn/" rel="nofollow">汇通天下</a></li>
+     <li><a href="http://www.glsx.com.cn/">广联赛讯</a></li>
+-    <li><a href="https://sunwuu.com">商物云</a></li>
++    <li>商物云</li>
+ </ul>
+ 
+ ### 软件开发及服务
+@@ -138,15 +138,15 @@ chapter = true
+     <li><a href="http://www.leimingtech.com/" rel="nofollow">雷铭科技</a></li>
+     <li><a href="https://www.zyzc8.com/" rel="nofollow">众畅网络科技</a></li>
+     <li><a href="http://www.deepdraw.cn/" rel="nofollow">深绘智能</a></li>
+-    <li><a href="https://www.go-future.cn/" rel="nofollow">未来信封</a></li>
+-    <li><a href="http://www.gzcss.net/" rel="nofollow">广州中软信息技术有限公司</a></li>
++    <li>未来信封</li>
++    <li>广州中软信息技术有限公司</li>
+     <li><a href="https://www.shb.ltd/" rel="nofollow">售后宝</a></li>
+ </ul>
+ 
+ ### 医疗健康
+ <ul>
+     <li><a href="https://www.hh.global/" rel="nofollow">健合集团</a></li>
+-    <li><a href="http://www.yunyichina.cn/" rel="nofollow">云医科技</a></li>
++    <li>云医科技</li>
+     <li><a href="https://www.120yibao.com/" rel="nofollow">壹宝健康</a></li>
+     <li><a href="https://www.sytown.cn/" rel="nofollow">尚一健康</a></li>
+ </ul>
+diff --git a/docs/content/powered-by/_index.en.md b/docs/content/powered-by/_index.en.md
+index ea6b10734..04708dc62 100644
+--- a/docs/content/powered-by/_index.en.md
++++ b/docs/content/powered-by/_index.en.md
+@@ -21,14 +21,14 @@ Total: 83 companies.
+     <li><a href="http://www.3songshu.com/" rel="nofollow">Three Squirrels</a></li>
+     <li><a href="http://www.bessky.cn/" rel="nofollow">BESSKY</a></li>
+     <li><a href="https://www.haizol.com/" rel="nofollow">HAI ZOL</a></li>
+-    <li><a href="http://www.xiu.com/" rel="nofollow">Xiu</a></li>
++    <li>Xiu</li>
+     <li><a href="https://www.homedo.com/" rel="nofollow">homedo</a></li>
+     <li><a href="http://www.eavic.com/" rel="nofollow">AVIC B2B ONLINE TRADING OLATRORM</a></li>
+     <li><a href="http://www.b5cai.com/" rel="nofollow">GShopper</a></li>
+     <li><a href="https://www.chunbo.com/" rel="nofollow">ChunBo</a></li>
+     <li><a href="https://www.cnhnb.com/" rel="nofollow">HuiNong</a></li>
+     <li><a href="https://www.dazong.com/" rel="nofollow">DaZong</a></li>
+-    <li><a href="https://www.yunyangtao.com/" rel="nofollow">YangSC</a></li>
++    <li>YangSC</li>
+     <li><a href="https://www.dg-mall.com/" rel="nofollow">DG-Mail</a></li>
+     <li><a href="https://nexposter.com/" rel="nofollow">Nex Poster</a></li>
+     <li><a href="https://www.jd.com/" rel="nofollow">JD</a></li>
+@@ -57,7 +57,7 @@ Total: 83 companies.
+     <li><a href="http://www.yunjiacloud.com/" rel="nofollow">YunJia cloud</a></li>
+     <li><a href="https://www.joyowo.com/" rel="nofollow">Joyowo</a></li>
+     <li><a href="https://www.treebear.cn/" rel="nofollow">Tree Bear</a></li>
+-    <li><a href="https://www.szdgri.com/" rel="nofollow">南方电网深圳数研院</a></li>
++    <li>南方电网深圳数研院</li>
+ </ul>
+ 
+ ### Transportation
+@@ -82,7 +82,7 @@ Total: 83 companies.
+ ### Real Estate
+ <ul>
+     <li><a href="http://www.ziroom.com/" rel="nofollow">ZIroom</a></li>
+-    <li><a href="https://www.ucommune.com/" rel="nofollow">UCommune</a></li>
++    <li>UCommune</li>
+     <li><a href="https://www.lianjia.com/" rel="nofollow">LianJia</a></li>
+ </ul>
+ 
+@@ -100,7 +100,7 @@ Total: 83 companies.
+ <ul>
+     <li><a href="https://g.10086.cn/" rel="nofollow">MiguFun</a></li>
+     <li><a href="https://www.motie.com/" rel="nofollow">motie</a></li>
+-    <li><a href="http://changemax.cn/" rel="nofollow">squirrel</a></li>
++    <li>squirrel</li>
+ </ul>
+ 
+ ### News
+@@ -120,13 +120,13 @@ Total: 83 companies.
+ 
+ ### Internet of Things
+ <ul>
+-    <li><a href="https://thinkiot.lenovo.com/" rel="nofollow">Lenovo</a></li>
++    <li>Lenovo</li>
+     <li><a href="http://www.neoway.com/" rel="nofollow">Neoway</a></li>
+     <li><a href="https://www.gizwits.com/" rel="nofollow">Gizwits</a></li>
+     <li><a href="http://www.gdyuanpeng.com/" rel="nofollow">YY Cloud</a></li>
+     <li><a href="https://www.g7.com.cn/" rel="nofollow">G7</a></li>
+     <li><a href="http://www.glsx.com.cn/">ShenzhenGuangliansaixun Co., LTD.</a></li>
+-    <li><a href="https://sunwuu.com">Guangzhou shang mai network technology co. LTD</a></li>
++    <li>Guangzhou shang mai network technology co. LTD</li>
+ </ul>
+ 
+ ### Software Development Services
+@@ -138,15 +138,15 @@ Total: 83 companies.
+     <li><a href="http://www.leimingtech.com/" rel="nofollow">LeiMing</a></li>
+     <li><a href="https://www.zyzc8.com/" rel="nofollow">ZhongChuang Technology</a></li>
+     <li><a href="http://www.deepdraw.cn/" rel="nofollow">DeepDraw</a></li>
+-    <li><a href="https://www.go-future.cn/" rel="nofollow">WeiLaiXinFeng</a></li>
+-    <li><a href="http://www.gzcss.net/" rel="nofollow">Guangzhou Zhongruan</a></li>
++    <li>WeiLaiXinFeng</li>
++    <li>Guangzhou Zhongruan</li>
+     <li><a href="https://www.shb.ltd/" rel="nofollow">PubLink</a></li>
+ </ul>
+ 
+ ### Health Care
+ <ul>
+     <li><a href="https://www.hh.global/" rel="nofollow">H&H Global</a></li>
+-    <li><a href="http://www.yunyichina.cn/" rel="nofollow">Glory</a></li>
++    <li>Glory</li>
+     <li><a href="https://www.120yibao.com/" rel="nofollow">YIBAO</a></li>
+     <li><a href="https://www.sytown.cn/" rel="nofollow">SYTown</a></li>
+ </ul>
+diff --git a/docs/layouts/partials/favicon.html b/docs/layouts/partials/favicon.html
+deleted file mode 100644
+index 28f32334b..000000000
+--- a/docs/layouts/partials/favicon.html
++++ /dev/null
+@@ -1 +0,0 @@
+-<link rel="shortcut icon" href="https://shardingsphere.apache.org/elasticjob/images/favicon.png" type="image/x-icon" />
+diff --git a/docs/layouts/partials/style.html b/docs/layouts/partials/style.html
+deleted file mode 100644
+index 5930018fd..000000000
+--- a/docs/layouts/partials/style.html
++++ /dev/null
+@@ -1,2 +0,0 @@
+-<link rel="stylesheet" href="http://cdn.bootcss.com/highlight.js/9.8.0/styles/monokai-sublime.min.css">
+-<link rel="stylesheet" href="https://shardingsphere.apache.org/elasticjob/current/lite/css/style.css">
+\ No newline at end of file
