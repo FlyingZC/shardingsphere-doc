@@ -1,40 +1,42 @@
-commit 8ea359ee138c4de9dd67e979294e7be2181f6fec
-Author: Sarthak Parulekar <148764141+sarthakdev143@users.noreply.github.com>
-Date:   Wed Dec 30 22:27:37 2026 +0530
+commit bf9c5425bf2c8e888f4cb0a433a6675df658a662
+Author: Hengqian Ling <linghengqian@outlook.com>
+Date:   Thu Dec 31 09:28:41 2026 +0800
 
-    Support multiple cc and bcc recipients in email error handler (#2906)
+    Keep the RDB tracing data source out of the Spring Boot DataSource beans (#2921)
+    
+    * Keep the RDB tracing data source out of the Spring Boot DataSource beans
+    
+    * Add the release note of #2921
 
-diff --git a/docs/content/user-manual/configuration/built-in-strategy/error-handler.cn.md b/docs/content/user-manual/configuration/built-in-strategy/error-handler.cn.md
-index 8e9fdcfb0..bac3c2a7d 100644
---- a/docs/content/user-manual/configuration/built-in-strategy/error-handler.cn.md
-+++ b/docs/content/user-manual/configuration/built-in-strategy/error-handler.cn.md
-@@ -56,9 +56,9 @@ Maven 坐标：
- | email.useSsl                     | 是否启用 SSL 加密传输                    | 否       | true                     |
- | email.subject                    | 邮件主题                                 | 否       | ElasticJob error message |
- | email.from                       | 发送方邮箱地址                           | 是       | -                        |
--| email.to                         | 接收方邮箱地址                           | 是       | -                        |
--| email.cc                         | 抄送邮箱地址                             | 否       | null                     |
--| email.bcc                        | 密送邮箱地址                             | 否       | null                     |
-+| email.to                         | 接收方邮箱地址，多个地址用英文逗号分隔    | 是       | -                        |
-+| email.cc                         | 抄送邮箱地址，多个地址用英文逗号分隔      | 否       | null                     |
-+| email.bcc                        | 密送邮箱地址，多个地址用英文逗号分隔      | 否       | null                     |
- | email.debug                      | 是否开启调试模式                         | 否       | false                    |
- | email.connectTimeoutMilliseconds | 与邮件服务器建立连接的超时时间           | 否       | 3000 毫秒                |
- | email.readTimeoutMilliseconds    | 每次读写邮件服务器数据的超时时间         | 否       | 5000 毫秒                |
-diff --git a/docs/content/user-manual/configuration/built-in-strategy/error-handler.en.md b/docs/content/user-manual/configuration/built-in-strategy/error-handler.en.md
-index 1222c6038..928e4c361 100644
---- a/docs/content/user-manual/configuration/built-in-strategy/error-handler.en.md
-+++ b/docs/content/user-manual/configuration/built-in-strategy/error-handler.en.md
-@@ -56,9 +56,9 @@ Configuration:
- | email.useSsl                     | Whether to enable SSL encrypted transmission                           | No       | true                     |
- | email.subject                    | Email Subject                                                          | No       | ElasticJob error message |
- | email.from                       | Sender email address                                                   | Yes      | -                        |
--| email.to                         | Recipient's email address                                              | Yes      | -                        |
--| email.cc                         | Carbon copy email address                                              | No       | null                     |
--| email.bcc                        | Blind carbon copy email address                                        | No       | null                     |
-+| email.to                         | Recipient's email address, multiple addresses separated by commas      | Yes      | -                        |
-+| email.cc                         | Carbon copy email address, multiple addresses separated by commas      | No       | null                     |
-+| email.bcc                        | Blind carbon copy email address, multiple addresses separated by commas | No       | null                     |
- | email.debug                      | Whether to enable debug mode                                           | No       | false                    |
- | email.connectTimeoutMilliseconds | The timeout period for establishing a connection with the email server | No       | 3000 milliseconds        |
- | email.readTimeoutMilliseconds    | The timeout period for each read from and write to the email server    | No       | 5000 milliseconds        |
+diff --git a/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md b/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md
+index b247a7a88..8c7b53e88 100644
+--- a/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md
++++ b/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md
+@@ -35,6 +35,11 @@ elasticjob:
+     type: RDB
+ ```
+ 
++配置了 `elasticjob.tracing.data-source.url`、`username`、`password` 和 `driver-class-name` 时，事件追踪数据通过独立的数据源存储。
++Starter 不会将它注册为 Bean，因此应用的 `DataSource` Bean 以及依赖它们的 Spring Boot 自动配置不受影响。
++该数据源随 Spring 容器一同关闭。
++如果应用自行定义了名为 `tracingDataSource` 的 `DataSource` Bean，事件追踪改用该 Bean。
++
+ ## Micrometer 与 Prometheus
+ 
+ 应用提供 Micrometer `MeterRegistry` Bean 时，Starter 会同时为作业添加类型为 `MICROMETER` 的 `TracingConfiguration`。Prometheus 导出由应用提供的 Prometheus registry 完成，ElasticJob 本身不创建 HTTP endpoint。
+diff --git a/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md b/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md
+index 4379e33aa..099cb9571 100644
+--- a/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md
++++ b/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md
+@@ -35,6 +35,11 @@ elasticjob:
+     type: RDB
+ ```
+ 
++If `elasticjob.tracing.data-source.url`, `username`, `password` and `driver-class-name` are set, the trace events are stored through a data source of their own.
++The Starter does not register it as a bean, so the `DataSource` beans of the application and the Spring Boot auto configurations depending on them are not affected.
++It is closed together with the application context.
++If the application defines a `DataSource` bean named `tracingDataSource` itself, the tracing uses that one instead.
++
+ ## Micrometer and Prometheus
+ 
+ If an application provides a Micrometer `MeterRegistry` bean, the Starter also adds `TracingConfiguration` of type `MICROMETER` to jobs. A Prometheus registry can be used through Micrometer; no Prometheus endpoint is created by ElasticJob itself.
