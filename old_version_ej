@@ -1,130 +1,72 @@
-commit cf058a0bdd7f490a3de4e4e425223a14882d6469
-Author: Hengqian Ling <linghengqian@outlook.com>
-Date:   Fri Jan 1 17:06:58 2027 +0800
+commit ba6b244afe2cf0c37cef53c52c615d49f9612aef
+Author: Om Khalane <om.khalane.dev@gmail.com>
+Date:   Fri Jan 1 22:04:14 2027 +0530
 
-    Document elasticjob.enabled and the tracing data source properties (#2983)
+    Fix PostgreSQL SQL_ASCII tracing text truncation (#2997)
     
-    * Document elasticjob.enabled and the tracing data source properties
+    * Fix PostgreSQL SQL_ASCII tracing text truncation
     
-    * Add the release note of #2983
+    * Correct PostgreSQL failure tracing regression verification
 
-diff --git a/docs/content/user-manual/configuration/spring-boot-starter.cn.md b/docs/content/user-manual/configuration/spring-boot-starter.cn.md
-index 952f02ddf..f6c9e45d4 100644
---- a/docs/content/user-manual/configuration/spring-boot-starter.cn.md
-+++ b/docs/content/user-manual/configuration/spring-boot-starter.cn.md
-@@ -141,6 +141,15 @@ Spring Boot 2.7.10 是第一个能用 SnakeYAML 2 读取 `application.yml` 的
+diff --git a/docs/content/user-manual/usage/tracing/table-structure.cn.md b/docs/content/user-manual/usage/tracing/table-structure.cn.md
+index fe6e2729e..a6b7576ed 100644
+--- a/docs/content/user-manual/usage/tracing/table-structure.cn.md
++++ b/docs/content/user-manual/usage/tracing/table-structure.cn.md
+@@ -23,7 +23,7 @@ chapter = true
+ | ip               | VARCHAR(50)   | 是    | 主机IP                                         |
+ | sharding_item    | INT           | 是    | 分片项                                          |
+ | execution_source | VARCHAR(20)   | 是    | 作业执行来源。可选值为NORMAL_TRIGGER, MISFIRE, FAILOVER |
+-| failure_cause    | VARCHAR(4000) | 否    | 执行失败原因，超过 4000 个字符（Oracle、DB2、SQL Server 和 GaussDB 上为 4000 字节的 UTF-8 编码）的部分会被截断                    |
++| failure_cause    | VARCHAR(4000) | 否    | 执行失败原因，超过 4000 个字符（Oracle、DB2、SQL Server、GaussDB 和服务器编码为 `SQL_ASCII` 的 PostgreSQL 上为 4000 字节的 UTF-8 编码）的部分会被截断                    |
+ | is_success       | INT           | 是    | 是否执行成功                                       |
+ | start_time       | TIMESTAMP     | 否    | 作业开始执行时间                                     |
+ | complete_time    | TIMESTAMP     | 否    | 作业结束执行时间                                     |
+@@ -46,7 +46,7 @@ JOB_EXECUTION_LOG 记录作业每次执行时每个分片项的执行历史。
+ | execution_type   | VARCHAR(20)   | 是    | 任务执行类型，可选值为READY, FAILOVER                                                 |
+ | sharding_item    | VARCHAR(100)  | 是    | 分片项集合，格式见下文，没有分片项时为 `[]`                                                                |
+ | state            | VARCHAR(20)   | 是    | 任务执行状态，ElasticJob 写入的值为TASK_STAGING, TASK_RUNNING, TASK_FINISHED, TASK_ERROR |
+-| message          | VARCHAR(4000) | 否    | 相关信息，超过 4000 个字符（Oracle、DB2、SQL Server 和 GaussDB 上为 4000 字节的 UTF-8 编码）的部分会被截断                                                    |
++| message          | VARCHAR(4000) | 否    | 相关信息，超过 4000 个字符（Oracle、DB2、SQL Server、GaussDB 和服务器编码为 `SQL_ASCII` 的 PostgreSQL 上为 4000 字节的 UTF-8 编码）的部分会被截断                                                    |
+ | creation_time    | TIMESTAMP     | 否    | 记录创建时间                                                                     |
  
- 使用其他构建工具时，请以对应的方式强制指定相同的版本。
+ JOB_STATUS_TRACE_LOG 记录作业状态变更痕迹表。
+@@ -64,7 +64,7 @@ JOB_STATUS_TRACE_LOG 的 sharding_item 字段使用相同的分片项格式。
+ 内置分片策略分配给每个作业实例的分片项是一段连续区间，至多再加 1 个余数分片项，因此 task_id 和 sharding_item 的长度基本不随分片总数增长。
+ 旧版本写入的记录会列出每个分片项，例如 task_id 中的 `0,1,2` 和 sharding_item 中的 `[0, 1, 2]`。
  
-+## 启用或停用 Starter
-+
-+| 属性名                | 缺省值  | 是否必填 |
-+|--------------------|:-----|:-----|
-+| elasticjob.enabled | true | 否    |
-+
-+设为 `false` 时关闭 Starter 的自动配置：不创建注册中心、`elasticjob.jobs` 中的作业、事件追踪配置和作业信息导出服务。
-+它不会关闭 `@ElasticJobScan`。扫描到的作业仍会注册，并需要 `CoordinatorRegistryCenter` Bean，此时应用需要自行定义该 Bean。
-+
- ## 注册中心配置
+-Oracle、DB2、SQL Server 和 GaussDB（PG 兼容模式除外）按字节计算 `VARCHAR` 的长度。job_name 不会被截断，超过 100 字节时（例如 UTF-8 编码下超过 33 个汉字），事件追踪数据写入失败，请缩短作业名称或加宽该字段。
++Oracle、DB2、SQL Server、GaussDB（PG 兼容模式除外）和服务器编码为 `SQL_ASCII` 的 PostgreSQL 按字节计算 `VARCHAR` 的长度。job_name 不会被截断，超过 100 字节时（例如 UTF-8 编码下超过 33 个汉字），事件追踪数据写入失败，请缩短作业名称或加宽该字段。
  
- 配置前缀：`elasticjob.reg-center`
-@@ -295,6 +304,10 @@ elasticjob.jobs.manualScriptJob.props.script.command.line=echo Manual SCRIPT Job
- | 属性名             | 可选值 | 是否必填 | 描述                        |
- |-----------------|:----|:-----|:--------------------------|
- | type            | RDB | 否    |                           |
-+| data-source.url |     | 否    | RDB 事件追踪专用数据源的 JDBC URL       |
-+| data-source.username | | 否   | 该数据源的用户名                   |
-+| data-source.password | | 否   | 该数据源的密码                    |
-+| data-source.driver-class-name | | 否 | 驱动类，未配置时根据 URL 推断 |
- | includeJobNames |     | 否    | 作业白名单，只有列出的作业记录事件追踪       |
- | excludeJobNames |     | 否    | 作业黑名单，除列出的作业外，其他作业都记录事件追踪 |
+ 如果自定义分片策略给作业实例分配了大量不连续的分片项，task_id 和 sharding_item 仍可能超出上述字段长度，导致事件追踪数据写入失败。
+ 由于已有的表不会被修改，此时需要手动加宽相关字段，例如 MySQL：
+diff --git a/docs/content/user-manual/usage/tracing/table-structure.en.md b/docs/content/user-manual/usage/tracing/table-structure.en.md
+index 591c3363e..30de696e5 100644
+--- a/docs/content/user-manual/usage/tracing/table-structure.en.md
++++ b/docs/content/user-manual/usage/tracing/table-structure.en.md
+@@ -23,7 +23,7 @@ In MySQL, both tables use the auto increment column `auto_id` as the primary key
+ | ip               | VARCHAR(50)   | Yes      | IP                                                                                      |
+ | sharding_item    | INT           | Yes      | Sharding item                                                                           |
+ | execution_source | VARCHAR(20)   | Yes      | Source of job execution. The value options are `NORMAL_TRIGGER`, `MISFIRE`, `FAILOVER`. |
+-| failure_cause    | VARCHAR(4000) | No       | The reason for execution failure, truncated to 4000 characters, or to 4000 bytes of UTF-8 on Oracle, DB2, SQL Server and GaussDB.                         |
++| failure_cause    | VARCHAR(4000) | No       | The reason for execution failure, truncated to 4000 characters, or to 4000 bytes of UTF-8 on Oracle, DB2, SQL Server, GaussDB and PostgreSQL with `SQL_ASCII` server encoding.                         |
+ | is_success       | INT           | Yes      | Execute successfully or not                                                             |
+ | start_time       | TIMESTAMP     | No       | Job start time                                                                          |
+ | complete_time    | TIMESTAMP     | No       | Job end time                                                                            |
+@@ -46,7 +46,7 @@ There are two steps:
+ | execution_type   | VARCHAR(20)   | Yes      | Type of job execution, the value options are `READY`, `FAILOVER`.                                              |
+ | sharding_item    | VARCHAR(100)  | Yes      | Collection of sharding items, see below for the format, `[]` if there is none.                                                        |
+ | state            | VARCHAR(20)   | Yes      | State of job execution, the values written by ElasticJob are `TASK_STAGING`, `TASK_RUNNING`, `TASK_FINISHED`, `TASK_ERROR`. |
+-| message          | VARCHAR(4000) | No       | Message, truncated to 4000 characters, or to 4000 bytes of UTF-8 on Oracle, DB2, SQL Server and GaussDB.                                                                         |
++| message          | VARCHAR(4000) | No       | Message, truncated to 4000 characters, or to 4000 bytes of UTF-8 on Oracle, DB2, SQL Server, GaussDB and PostgreSQL with `SQL_ASCII` server encoding.                                                                         |
+ | creation_time    | TIMESTAMP     | No       | Create time                                                                                                    |
  
-@@ -305,7 +318,14 @@ elasticjob.jobs.manualScriptJob.props.script.command.line=echo Manual SCRIPT Job
- 作业名称即 `elasticjob.jobs` 下的 key。
+ `JOB_STATUS_TRACE_LOG` record the job status changes.
+@@ -64,7 +64,7 @@ For example, sharding items `0, 1, 2, 3, 5, 7, 8, 9` are written as `0-3,5,7-9`,
+ The built-in sharding strategies assign each job instance a consecutive range of sharding items plus at most one remaining sharding item, so the length of `task_id` and `sharding_item` hardly grows with the sharding total count.
+ Records written by earlier versions list every sharding item, for example `0,1,2` in `task_id` and `[0, 1, 2]` in `sharding_item`.
  
- 目前仅提供了 RDB 类型的事件追踪数据源实现。
--Spring IoC 容器中存在 DataSource 类型的 bean 且配置数据源类型为 RDB 时会自动配置事件追踪，无须显式创建。
-+`type` 为 `RDB` 时会自动创建 TracingConfiguration，无须显式创建，数据源按以下顺序取第一个可用的：
-+
-+1. 应用定义的名为 `tracingDataSource` 的 `DataSource` Bean。
-+2. 根据 `data-source.*` 创建的数据源，Starter 不会将它注册为 Bean。
-+3. 名为 `dataSource` 的 `DataSource` Bean。
-+4. 唯一的 `DataSource` Bean，存在多个时使用 primary 的那一个。
-+
-+以上都没有时，应用启动失败。
+-Oracle, DB2, SQL Server and GaussDB (except in PG compatibility mode) count the length of `VARCHAR` in bytes. `job_name` is not truncated, so writing the tracing data fails if it is longer than 100 bytes, such as more than 33 Chinese characters in UTF-8. Shorten the job name or widen the column.
++Oracle, DB2, SQL Server, GaussDB (except in PG compatibility mode) and PostgreSQL with `SQL_ASCII` server encoding count the length of `VARCHAR` in bytes. `job_name` is not truncated, so writing the tracing data fails if it is longer than 100 bytes, such as more than 33 Chinese characters in UTF-8. Shorten the job name or widen the column.
  
- 配置格式参考：
- 
-diff --git a/docs/content/user-manual/configuration/spring-boot-starter.en.md b/docs/content/user-manual/configuration/spring-boot-starter.en.md
-index b1c90f721..14929da06 100644
---- a/docs/content/user-manual/configuration/spring-boot-starter.en.md
-+++ b/docs/content/user-manual/configuration/spring-boot-starter.en.md
-@@ -142,6 +142,15 @@ In Maven, what to do depends on the build. The examples use SnakeYAML 2.2, the v
- 
- Other build tools can force the same version.
- 
-+## Enable or Disable the Starter
-+
-+| Property name      | Default value | Required |
-+|--------------------|:--------------|:---------|
-+| elasticjob.enabled | true          | No       |
-+
-+Set it to `false` to switch off the auto configuration of the Starter: it creates no registry center, no job of `elasticjob.jobs`, no tracing configuration and no dump service.
-+It does not switch off `@ElasticJobScan`. The jobs found by the scan are still registered and need a `CoordinatorRegistryCenter` bean, which the application then has to define itself.
-+
- ## Registry Center Configuration
- 
- Prefix: `elasticjob.reg-center`
-@@ -298,6 +307,10 @@ Prefix: `elasticjob.tracing`
- | Property name   | Options | Required | Description                                          |
- |-----------------|:--------|:---------|:-----------------------------------------------------|
- | type            | RDB     | No       |                                                      |
-+| data-source.url |         | No       | JDBC URL of a data source used by RDB tracing only   |
-+| data-source.username |    | No       | Username of that data source                         |
-+| data-source.password |    | No       | Password of that data source                         |
-+| data-source.driver-class-name | | No | Driver class, inferred from the URL if not set      |
- | includeJobNames |         | No       | Only the listed jobs record trace events             |
- | excludeJobNames |         | No       | All jobs except the listed ones record trace events  |
- 
-@@ -308,7 +321,14 @@ Prefix: `elasticjob.tracing`
- The job names are the keys under `elasticjob.jobs`.
- 
- RDB is the only supported type at present.
--If Spring IoC container contained a bean of DataSource and RDB was set in configuration, an instance of TracingConfiguration will be created automatically.
-+If `type` is `RDB`, an instance of TracingConfiguration is created automatically, with the first of these data sources:
-+
-+1. The `DataSource` bean named `tracingDataSource`, if the application defines one.
-+2. A data source built from `data-source.*`. The Starter does not register it as a bean.
-+3. The `DataSource` bean named `dataSource`.
-+4. The only `DataSource` bean, or the primary one if there are several.
-+
-+If there is none of them, the application fails to start.
- 
- Reference: 
- 
-diff --git a/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md b/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md
-index 9e8ab82b2..b45879182 100644
---- a/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md
-+++ b/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md
-@@ -5,7 +5,7 @@ chapter = true
- +++
- 
- ElasticJob 的 Spring Boot Starter 集成了 TracingConfiguration 自动配置，
--开发者只需注册一个 DataSource 到 Spring 容器中并在配置文件指定事件追踪数据源类型，
-+开发者只需在配置文件指定事件追踪数据源类型，并注册一个 DataSource 到 Spring 容器中或配置 `elasticjob.tracing.data-source.*`，
- Starter 就会自动创建一个 TracingConfiguration 实例并注册到 Spring 容器中。
- 未配置 `elasticjob.tracing.data-source.*` 时，Starter 使用名为 `dataSource` 的 `DataSource` Bean；
- 没有该名称的 Bean 时，使用唯一的 `DataSource` Bean，存在多个时使用 primary 的那一个。
-diff --git a/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md b/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md
-index c6cf48338..a3eb887f4 100644
---- a/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md
-+++ b/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md
-@@ -5,7 +5,7 @@ chapter = true
- +++
- 
- ElasticJob Spring Boot Starter has already integrated TracingConfiguration configuration.
--What developers need to do is register a bean of DataSource into the Spring IoC Container and set the type of data source.
-+What developers need to do is set the type of tracing, and either register a bean of DataSource into the Spring IoC Container or set `elasticjob.tracing.data-source.*`.
- Then the Starter will create an instance of TracingConfiguration and register it into the container.
- Without `elasticjob.tracing.data-source.*`, the Starter uses the `DataSource` bean named `dataSource`.
- If there is no bean of that name, it uses the only `DataSource` bean, or the primary one if there are several.
+ If a custom sharding strategy assigns many non-consecutive sharding items to a job instance, `task_id` and `sharding_item` may still exceed the column lengths above, and writing the tracing data will fail.
+ Since existing tables are never altered, the related columns need to be widened manually, for example in MySQL:

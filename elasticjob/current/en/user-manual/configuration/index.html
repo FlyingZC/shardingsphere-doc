@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="generator" content="Hugo 0.70.0" />
     <meta name="description" content="">
-    <meta name="buildDate" content="2027-01-01 18:13:57">
+    <meta name="buildDate" content="2027-01-02 02:17:13">
 
 
     <link rel="shortcut icon" href="https://shardingsphere.apache.org/elasticjob/current/images/favicon.png" type="image/x-icon" />
@@ -14,19 +14,19 @@
     <title>Configuration :: ElasticJob</title>
     
     
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/nucleus.css?1798798437" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/font-awesome.min.css?1798798437" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/hybrid.css?1798798437" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/featherlight.min.css?1798798437" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/perfect-scrollbar.min.css?1798798437" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/auto-complete.css?1798798437" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/theme.css?1798798437" rel="stylesheet">
-    <link href="https://shardingsphere.apache.org/elasticjob/current/css/hugo-theme.css?1798798437" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/nucleus.css?1798827433" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/font-awesome.min.css?1798827433" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/hybrid.css?1798827433" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/featherlight.min.css?1798827433" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/perfect-scrollbar.min.css?1798827433" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/auto-complete.css?1798827433" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/theme.css?1798827433" rel="stylesheet">
+    <link href="https://shardingsphere.apache.org/elasticjob/current/css/hugo-theme.css?1798827433" rel="stylesheet">
     
-      <link href="https://shardingsphere.apache.org/elasticjob/current/css/theme-white.css?1798798437" rel="stylesheet">
+      <link href="https://shardingsphere.apache.org/elasticjob/current/css/theme-white.css?1798827433" rel="stylesheet">
     
 
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/jquery-2.x.min.js?1798798437"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/jquery-2.x.min.js?1798827433"></script>
     
     <script>
       var _hmt = _hmt || [];
@@ -235,14 +235,14 @@
     <span data-search-clear=""><i class="fa fa-close"></i></span>
 </div>
 
-<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/lunr.min.js?1798798437"></script>
-<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/auto-complete.js?1798798437"></script>
+<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/lunr.min.js?1798827433"></script>
+<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/auto-complete.js?1798827433"></script>
 <script type="text/javascript">
     
         var baseurl = "\/en";
     
 </script>
-<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/search.js?1798798437"></script>
+<script type="text/javascript" src="https://shardingsphere.apache.org/elasticjob/current/js/search.js?1798827433"></script>
 
     
   </div>
@@ -2058,7 +2058,7 @@
 <td>timeZone</td>
 <td align="left">String</td>
 <td align="left"></td>
-<td align="left">time zone of CRON</td>
+<td align="left">CRON time zone (region ID or GMT offset)</td>
 </tr>
 <tr>
 <td>fixedRateMillis</td>
@@ -2202,7 +2202,16 @@
 </table>
 <h3 id="core-configuration-description-1">Core Configuration Description</h3>
 <p><strong>cron and timeZone:</strong></p>
-<p>An invalid CRON expression, or a time zone of a CRON expression which does not start with <code>GMT</code> or whose offset cannot be parsed, such as <code>GMT+8:0</code> or a value with a trailing blank, is rejected with <code>IllegalArgumentException</code> before the configuration is stored.
+<p>Set <code>timeZone</code> explicitly so all instances use the same time zone. If it is empty or omitted, each instance uses its JVM default.
+Use <code>GMT</code>, a fixed offset such as <code>GMT+08:00</code>, or a time zone ID from <code>ZoneId.getAvailableZoneIds()</code> such as <code>UTC</code>, <code>Asia/Shanghai</code> or <code>America/New_York</code>.
+Upgrade all instances of the job before using a region ID. Earlier versions reject these IDs.</p>
+<p>Quartz follows daylight saving changes for region IDs. In <code>America/New_York</code>, <code>0 30 2 * * ?</code> skips March 14, 2027, when 02:30 does not exist.
+The expression <code>0 30 1 * * ?</code> fires only once on November 7, 2027, when 01:30 occurs twice.</p>
+<p>For jobs that run hourly or more often, Quartz 2.4.0 skips the first occurrence of the repeated hour.
+In <code>America/New_York</code> on November 7, 2027, <code>0 0/15 * * * ?</code> goes from 00:45 EDT to 01:00 EST, a gap of 75 minutes.
+The hourly schedule <code>0 0 * * * ?</code> goes from 00:00 EDT to 01:00 EST, a gap of 120 minutes.
+Use <code>UTC</code> or a fixed GMT offset such as <code>GMT-05:00</code> if the job must keep its interval across daylight saving changes.</p>
+<p>An invalid CRON expression, an unknown time zone ID or a malformed offset such as <code>GMT+8:0</code> is rejected with <code>IllegalArgumentException</code> before the configuration is stored.
 A job whose stored time zone is such a value cannot be scheduled. To correct it, start the job with <code>overwrite</code> set to <code>true</code> or update the configuration with <code>JobConfigurationAPI</code>.
 <code>ScheduleJobBootstrap</code> also rejects a configuration which sets neither <code>cron</code> nor <code>fixedRateMillis</code> if it would be stored, that is, if <code>overwrite</code> is <code>true</code> or the registry center has no configuration of the job.
 ElasticJob schedules CRON jobs with Quartz, which takes the current year from the calendar of the default locale when it is loaded.
@@ -3518,17 +3527,17 @@ While waiting, the instance logs a warning every 60 seconds with the number of s
     <div style="left: -1000px; overflow: scroll; position: absolute; top: -1000px; border: none; box-sizing: content-box; height: 200px; margin: 0px; padding: 0px; width: 200px;">
       <div style="border: none; box-sizing: content-box; height: 200px; margin: 0px; padding: 0px; width: 200px;"></div>
     </div>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/clipboard.min.js?1798798437"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/perfect-scrollbar.min.js?1798798437"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/perfect-scrollbar.jquery.min.js?1798798437"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/jquery.sticky.js?1798798437"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/featherlight.min.js?1798798437"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/html5shiv-printshiv.min.js?1798798437"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/highlight.pack.js?1798798437"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/clipboard.min.js?1798827433"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/perfect-scrollbar.min.js?1798827433"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/perfect-scrollbar.jquery.min.js?1798827433"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/jquery.sticky.js?1798827433"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/featherlight.min.js?1798827433"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/html5shiv-printshiv.min.js?1798827433"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/highlight.pack.js?1798827433"></script>
     <script>hljs.initHighlightingOnLoad();</script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/modernizr.custom.71422.js?1798798437"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/learn.js?1798798437"></script>
-    <script src="https://shardingsphere.apache.org/elasticjob/current/js/hugo-learn.js?1798798437"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/modernizr.custom.71422.js?1798827433"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/learn.js?1798827433"></script>
+    <script src="https://shardingsphere.apache.org/elasticjob/current/js/hugo-learn.js?1798827433"></script>
 
     
 
