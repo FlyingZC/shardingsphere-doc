@@ -1,50 +1,130 @@
-commit 39c94ea2a3921d53dd593fa9096875fd985aa11a
-Author: Naitik Jain <150283488+naitiikjainn@users.noreply.github.com>
-Date:   Fri Jan 1 07:22:57 2027 +0530
+commit cf058a0bdd7f490a3de4e4e425223a14882d6469
+Author: Hengqian Ling <linghengqian@outlook.com>
+Date:   Fri Jan 1 17:06:58 2027 +0800
 
-    Pass a job instance to ScheduleJobBootstrap in the tracing examples (#2953)
+    Document elasticjob.enabled and the tracing data source properties (#2983)
+    
+    * Document elasticjob.enabled and the tracing data source properties
+    
+    * Add the release note of #2983
 
-diff --git a/docs/content/user-manual/usage/tracing/java-api.cn.md b/docs/content/user-manual/usage/tracing/java-api.cn.md
-index ac637d5b0..0e5112083 100644
---- a/docs/content/user-manual/usage/tracing/java-api.cn.md
-+++ b/docs/content/user-manual/usage/tracing/java-api.cn.md
-@@ -24,6 +24,8 @@ ElasticJob 在配置中提供了 TracingConfiguration，内置关系型数据库
-     TracingConfiguration tracingConfig = new TracingConfiguration<>("RDB", dataSource);
-     // 初始化注册中心
-     CoordinatorRegistryCenter regCenter = ...;
-+    // 初始化作业
-+    ElasticJob job = ...;
-     // 初始化作业配置
-     JobConfiguration jobConfig = ...;
-     jobConfig.getExtraConfigurations().add(tracingConfig);
-@@ -34,7 +36,7 @@ ElasticJob 在配置中提供了 TracingConfiguration，内置关系型数据库
-             "MICROMETER", new MicrometerTracingStorageConfiguration(meterRegistry));
-     jobConfig.getExtraConfigurations().add(micrometerConfig);
+diff --git a/docs/content/user-manual/configuration/spring-boot-starter.cn.md b/docs/content/user-manual/configuration/spring-boot-starter.cn.md
+index 952f02ddf..f6c9e45d4 100644
+--- a/docs/content/user-manual/configuration/spring-boot-starter.cn.md
++++ b/docs/content/user-manual/configuration/spring-boot-starter.cn.md
+@@ -141,6 +141,15 @@ Spring Boot 2.7.10 是第一个能用 SnakeYAML 2 读取 `application.yml` 的
  
--    new ScheduleJobBootstrap(regCenter, jobConfig).schedule();
-+    new ScheduleJobBootstrap(regCenter, job, jobConfig).schedule();
- ```
+ 使用其他构建工具时，请以对应的方式强制指定相同的版本。
  
- 指标只写入传入的 `MeterRegistry`，不会由 ElasticJob 发送到任何地方。指标如何经 Prometheus 到达时序数据库，参见 [Spring Boot Starter](/cn/user-manual/usage/tracing/spring-boot-starter/)。
-diff --git a/docs/content/user-manual/usage/tracing/java-api.en.md b/docs/content/user-manual/usage/tracing/java-api.en.md
-index 672c29f74..2abdc6350 100644
---- a/docs/content/user-manual/usage/tracing/java-api.en.md
-+++ b/docs/content/user-manual/usage/tracing/java-api.en.md
-@@ -24,6 +24,8 @@ Add the `elasticjob-tracing-micrometer` dependency:
-     TracingConfiguration tracingConfig = new TracingConfiguration<>("RDB", dataSource);
-     // init registry center
-     CoordinatorRegistryCenter regCenter = ...;
-+    // init job
-+    ElasticJob job = ...;
-     // init job configuration
-     JobConfiguration jobConfig = ...;
-     jobConfig.getExtraConfigurations().add(tracingConfig);
-@@ -34,7 +36,7 @@ Add the `elasticjob-tracing-micrometer` dependency:
-             "MICROMETER", new MicrometerTracingStorageConfiguration(meterRegistry));
-     jobConfig.getExtraConfigurations().add(micrometerConfig);
++## 启用或停用 Starter
++
++| 属性名                | 缺省值  | 是否必填 |
++|--------------------|:-----|:-----|
++| elasticjob.enabled | true | 否    |
++
++设为 `false` 时关闭 Starter 的自动配置：不创建注册中心、`elasticjob.jobs` 中的作业、事件追踪配置和作业信息导出服务。
++它不会关闭 `@ElasticJobScan`。扫描到的作业仍会注册，并需要 `CoordinatorRegistryCenter` Bean，此时应用需要自行定义该 Bean。
++
+ ## 注册中心配置
  
--    new ScheduleJobBootstrap(regCenter, jobConfig).schedule();
-+    new ScheduleJobBootstrap(regCenter, job, jobConfig).schedule();
- ```
+ 配置前缀：`elasticjob.reg-center`
+@@ -295,6 +304,10 @@ elasticjob.jobs.manualScriptJob.props.script.command.line=echo Manual SCRIPT Job
+ | 属性名             | 可选值 | 是否必填 | 描述                        |
+ |-----------------|:----|:-----|:--------------------------|
+ | type            | RDB | 否    |                           |
++| data-source.url |     | 否    | RDB 事件追踪专用数据源的 JDBC URL       |
++| data-source.username | | 否   | 该数据源的用户名                   |
++| data-source.password | | 否   | 该数据源的密码                    |
++| data-source.driver-class-name | | 否 | 驱动类，未配置时根据 URL 推断 |
+ | includeJobNames |     | 否    | 作业白名单，只有列出的作业记录事件追踪       |
+ | excludeJobNames |     | 否    | 作业黑名单，除列出的作业外，其他作业都记录事件追踪 |
  
- The meters are only written into the supplied `MeterRegistry` and are not sent anywhere by ElasticJob. See [Use Spring Boot Starter](/en/user-manual/usage/tracing/spring-boot-starter/) for how the metrics reach a time-series database through Prometheus.
+@@ -305,7 +318,14 @@ elasticjob.jobs.manualScriptJob.props.script.command.line=echo Manual SCRIPT Job
+ 作业名称即 `elasticjob.jobs` 下的 key。
+ 
+ 目前仅提供了 RDB 类型的事件追踪数据源实现。
+-Spring IoC 容器中存在 DataSource 类型的 bean 且配置数据源类型为 RDB 时会自动配置事件追踪，无须显式创建。
++`type` 为 `RDB` 时会自动创建 TracingConfiguration，无须显式创建，数据源按以下顺序取第一个可用的：
++
++1. 应用定义的名为 `tracingDataSource` 的 `DataSource` Bean。
++2. 根据 `data-source.*` 创建的数据源，Starter 不会将它注册为 Bean。
++3. 名为 `dataSource` 的 `DataSource` Bean。
++4. 唯一的 `DataSource` Bean，存在多个时使用 primary 的那一个。
++
++以上都没有时，应用启动失败。
+ 
+ 配置格式参考：
+ 
+diff --git a/docs/content/user-manual/configuration/spring-boot-starter.en.md b/docs/content/user-manual/configuration/spring-boot-starter.en.md
+index b1c90f721..14929da06 100644
+--- a/docs/content/user-manual/configuration/spring-boot-starter.en.md
++++ b/docs/content/user-manual/configuration/spring-boot-starter.en.md
+@@ -142,6 +142,15 @@ In Maven, what to do depends on the build. The examples use SnakeYAML 2.2, the v
+ 
+ Other build tools can force the same version.
+ 
++## Enable or Disable the Starter
++
++| Property name      | Default value | Required |
++|--------------------|:--------------|:---------|
++| elasticjob.enabled | true          | No       |
++
++Set it to `false` to switch off the auto configuration of the Starter: it creates no registry center, no job of `elasticjob.jobs`, no tracing configuration and no dump service.
++It does not switch off `@ElasticJobScan`. The jobs found by the scan are still registered and need a `CoordinatorRegistryCenter` bean, which the application then has to define itself.
++
+ ## Registry Center Configuration
+ 
+ Prefix: `elasticjob.reg-center`
+@@ -298,6 +307,10 @@ Prefix: `elasticjob.tracing`
+ | Property name   | Options | Required | Description                                          |
+ |-----------------|:--------|:---------|:-----------------------------------------------------|
+ | type            | RDB     | No       |                                                      |
++| data-source.url |         | No       | JDBC URL of a data source used by RDB tracing only   |
++| data-source.username |    | No       | Username of that data source                         |
++| data-source.password |    | No       | Password of that data source                         |
++| data-source.driver-class-name | | No | Driver class, inferred from the URL if not set      |
+ | includeJobNames |         | No       | Only the listed jobs record trace events             |
+ | excludeJobNames |         | No       | All jobs except the listed ones record trace events  |
+ 
+@@ -308,7 +321,14 @@ Prefix: `elasticjob.tracing`
+ The job names are the keys under `elasticjob.jobs`.
+ 
+ RDB is the only supported type at present.
+-If Spring IoC container contained a bean of DataSource and RDB was set in configuration, an instance of TracingConfiguration will be created automatically.
++If `type` is `RDB`, an instance of TracingConfiguration is created automatically, with the first of these data sources:
++
++1. The `DataSource` bean named `tracingDataSource`, if the application defines one.
++2. A data source built from `data-source.*`. The Starter does not register it as a bean.
++3. The `DataSource` bean named `dataSource`.
++4. The only `DataSource` bean, or the primary one if there are several.
++
++If there is none of them, the application fails to start.
+ 
+ Reference: 
+ 
+diff --git a/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md b/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md
+index 9e8ab82b2..b45879182 100644
+--- a/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md
++++ b/docs/content/user-manual/usage/tracing/spring-boot-starter.cn.md
+@@ -5,7 +5,7 @@ chapter = true
+ +++
+ 
+ ElasticJob 的 Spring Boot Starter 集成了 TracingConfiguration 自动配置，
+-开发者只需注册一个 DataSource 到 Spring 容器中并在配置文件指定事件追踪数据源类型，
++开发者只需在配置文件指定事件追踪数据源类型，并注册一个 DataSource 到 Spring 容器中或配置 `elasticjob.tracing.data-source.*`，
+ Starter 就会自动创建一个 TracingConfiguration 实例并注册到 Spring 容器中。
+ 未配置 `elasticjob.tracing.data-source.*` 时，Starter 使用名为 `dataSource` 的 `DataSource` Bean；
+ 没有该名称的 Bean 时，使用唯一的 `DataSource` Bean，存在多个时使用 primary 的那一个。
+diff --git a/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md b/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md
+index c6cf48338..a3eb887f4 100644
+--- a/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md
++++ b/docs/content/user-manual/usage/tracing/spring-boot-starter.en.md
+@@ -5,7 +5,7 @@ chapter = true
+ +++
+ 
+ ElasticJob Spring Boot Starter has already integrated TracingConfiguration configuration.
+-What developers need to do is register a bean of DataSource into the Spring IoC Container and set the type of data source.
++What developers need to do is set the type of tracing, and either register a bean of DataSource into the Spring IoC Container or set `elasticjob.tracing.data-source.*`.
+ Then the Starter will create an instance of TracingConfiguration and register it into the container.
+ Without `elasticjob.tracing.data-source.*`, the Starter uses the `DataSource` bean named `dataSource`.
+ If there is no bean of that name, it uses the only `DataSource` bean, or the primary one if there are several.
