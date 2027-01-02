@@ -1,72 +1,44 @@
-commit ba6b244afe2cf0c37cef53c52c615d49f9612aef
-Author: Om Khalane <om.khalane.dev@gmail.com>
-Date:   Fri Jan 1 22:04:14 2027 +0530
+commit 9403b278db659ab97d76e825f1a240efa2a24a5f
+Author: Hengqian Ling <linghengqian@outlook.com>
+Date:   Sat Jan 2 11:39:49 2027 +0800
 
-    Fix PostgreSQL SQL_ASCII tracing text truncation (#2997)
+    Escape the sharding context of the SCRIPT job where the JVM cannot encode it (#2987)
     
-    * Fix PostgreSQL SQL_ASCII tracing text truncation
+    * Pass the sharding context to the SCRIPT job as ASCII JSON
     
-    * Correct PostgreSQL failure tracing regression verification
+    * Add the release note of #2987
+    
+    * Move the release note of #2987
+    
+    * Escape the sharding context of the SCRIPT job only where the JVM cannot encode it
+    
+    * Correct when the sharding context is escaped and skip the UTF-8 test without the locale
+    
+    * Shorten the comment on escaping the sharding context
 
-diff --git a/docs/content/user-manual/usage/tracing/table-structure.cn.md b/docs/content/user-manual/usage/tracing/table-structure.cn.md
-index fe6e2729e..a6b7576ed 100644
---- a/docs/content/user-manual/usage/tracing/table-structure.cn.md
-+++ b/docs/content/user-manual/usage/tracing/table-structure.cn.md
-@@ -23,7 +23,7 @@ chapter = true
- | ip               | VARCHAR(50)   | 是    | 主机IP                                         |
- | sharding_item    | INT           | 是    | 分片项                                          |
- | execution_source | VARCHAR(20)   | 是    | 作业执行来源。可选值为NORMAL_TRIGGER, MISFIRE, FAILOVER |
--| failure_cause    | VARCHAR(4000) | 否    | 执行失败原因，超过 4000 个字符（Oracle、DB2、SQL Server 和 GaussDB 上为 4000 字节的 UTF-8 编码）的部分会被截断                    |
-+| failure_cause    | VARCHAR(4000) | 否    | 执行失败原因，超过 4000 个字符（Oracle、DB2、SQL Server、GaussDB 和服务器编码为 `SQL_ASCII` 的 PostgreSQL 上为 4000 字节的 UTF-8 编码）的部分会被截断                    |
- | is_success       | INT           | 是    | 是否执行成功                                       |
- | start_time       | TIMESTAMP     | 否    | 作业开始执行时间                                     |
- | complete_time    | TIMESTAMP     | 否    | 作业结束执行时间                                     |
-@@ -46,7 +46,7 @@ JOB_EXECUTION_LOG 记录作业每次执行时每个分片项的执行历史。
- | execution_type   | VARCHAR(20)   | 是    | 任务执行类型，可选值为READY, FAILOVER                                                 |
- | sharding_item    | VARCHAR(100)  | 是    | 分片项集合，格式见下文，没有分片项时为 `[]`                                                                |
- | state            | VARCHAR(20)   | 是    | 任务执行状态，ElasticJob 写入的值为TASK_STAGING, TASK_RUNNING, TASK_FINISHED, TASK_ERROR |
--| message          | VARCHAR(4000) | 否    | 相关信息，超过 4000 个字符（Oracle、DB2、SQL Server 和 GaussDB 上为 4000 字节的 UTF-8 编码）的部分会被截断                                                    |
-+| message          | VARCHAR(4000) | 否    | 相关信息，超过 4000 个字符（Oracle、DB2、SQL Server、GaussDB 和服务器编码为 `SQL_ASCII` 的 PostgreSQL 上为 4000 字节的 UTF-8 编码）的部分会被截断                                                    |
- | creation_time    | TIMESTAMP     | 否    | 记录创建时间                                                                     |
+diff --git a/docs/content/user-manual/usage/job-api/job-interface.cn.md b/docs/content/user-manual/usage/job-api/job-interface.cn.md
+index 4a44ff2ce..e7846aaf8 100644
+--- a/docs/content/user-manual/usage/job-api/job-interface.cn.md
++++ b/docs/content/user-manual/usage/job-api/job-interface.cn.md
+@@ -98,6 +98,8 @@ public class MyElasticJob implements DataflowJob<Foo> {
+ 脚本的标准输出和标准错误会被复制到作业实例的标准输出和标准错误；脚本退出后，作业对每个输出流最多再等待一秒。
+ 请重定向后台进程的输出，例如 `daemon > daemon.log 2>&1 &`。否则其输出可能丢失，并且脚本退出后该进程写输出时可能因管道已关闭而被终止。
  
- JOB_STATUS_TRACE_LOG 记录作业状态变更痕迹表。
-@@ -64,7 +64,7 @@ JOB_STATUS_TRACE_LOG 的 sharding_item 字段使用相同的分片项格式。
- 内置分片策略分配给每个作业实例的分片项是一段连续区间，至多再加 1 个余数分片项，因此 task_id 和 sharding_item 的长度基本不随分片总数增长。
- 旧版本写入的记录会列出每个分片项，例如 task_id 中的 `0,1,2` 和 sharding_item 中的 `[0, 1, 2]`。
++分片上下文按原样追加，只有一种例外：在 Windows 以外的操作系统上，如果 JVM 的默认字符集（`file.encoding`）或本地编码（`sun.jnu.encoding`）无法表示作业名称、作业参数或分片参数中的某个字符（例如语言环境（locale）为 `POSIX` 或 `C` 时），所有非 ASCII 字符都会写成 JSON 转义 `\uXXXX`。将该参数按 JSON 解析即可得到原始值。一个被转义的字符占 6 字节（表情符号等基本多文种平面以外的字符占 12 字节），而操作系统限制单个参数的长度（Linux 上为 131072 字节），因此过长的参数可能导致脚本无法启动。使用 UTF-8 语言环境可以避免转义，除非 `-Dfile.encoding` 指定的字符集缺少其中某些字符。
++
+ 例如如下脚本：
  
--Oracle、DB2、SQL Server 和 GaussDB（PG 兼容模式除外）按字节计算 `VARCHAR` 的长度。job_name 不会被截断，超过 100 字节时（例如 UTF-8 编码下超过 33 个汉字），事件追踪数据写入失败，请缩短作业名称或加宽该字段。
-+Oracle、DB2、SQL Server、GaussDB（PG 兼容模式除外）和服务器编码为 `SQL_ASCII` 的 PostgreSQL 按字节计算 `VARCHAR` 的长度。job_name 不会被截断，超过 100 字节时（例如 UTF-8 编码下超过 33 个汉字），事件追踪数据写入失败，请缩短作业名称或加宽该字段。
+ ```bash
+diff --git a/docs/content/user-manual/usage/job-api/job-interface.en.md b/docs/content/user-manual/usage/job-api/job-interface.en.md
+index 2baf7f2a3..d550f4379 100644
+--- a/docs/content/user-manual/usage/job-api/job-interface.en.md
++++ b/docs/content/user-manual/usage/job-api/job-interface.en.md
+@@ -98,6 +98,8 @@ A sharding item is done when the script process has exited, even if a process wh
+ The standard output and standard error of the script are copied to those of the job instance, and after the script has exited, the job waits at most one second for each of them to end.
+ Redirect the output of a background process, for example `daemon > daemon.log 2>&1 &`. Otherwise its output may be lost, and the process may be terminated when it writes after the script has exited, as the pipe is closed by then.
  
- 如果自定义分片策略给作业实例分配了大量不连续的分片项，task_id 和 sharding_item 仍可能超出上述字段长度，导致事件追踪数据写入失败。
- 由于已有的表不会被修改，此时需要手动加宽相关字段，例如 MySQL：
-diff --git a/docs/content/user-manual/usage/tracing/table-structure.en.md b/docs/content/user-manual/usage/tracing/table-structure.en.md
-index 591c3363e..30de696e5 100644
---- a/docs/content/user-manual/usage/tracing/table-structure.en.md
-+++ b/docs/content/user-manual/usage/tracing/table-structure.en.md
-@@ -23,7 +23,7 @@ In MySQL, both tables use the auto increment column `auto_id` as the primary key
- | ip               | VARCHAR(50)   | Yes      | IP                                                                                      |
- | sharding_item    | INT           | Yes      | Sharding item                                                                           |
- | execution_source | VARCHAR(20)   | Yes      | Source of job execution. The value options are `NORMAL_TRIGGER`, `MISFIRE`, `FAILOVER`. |
--| failure_cause    | VARCHAR(4000) | No       | The reason for execution failure, truncated to 4000 characters, or to 4000 bytes of UTF-8 on Oracle, DB2, SQL Server and GaussDB.                         |
-+| failure_cause    | VARCHAR(4000) | No       | The reason for execution failure, truncated to 4000 characters, or to 4000 bytes of UTF-8 on Oracle, DB2, SQL Server, GaussDB and PostgreSQL with `SQL_ASCII` server encoding.                         |
- | is_success       | INT           | Yes      | Execute successfully or not                                                             |
- | start_time       | TIMESTAMP     | No       | Job start time                                                                          |
- | complete_time    | TIMESTAMP     | No       | Job end time                                                                            |
-@@ -46,7 +46,7 @@ There are two steps:
- | execution_type   | VARCHAR(20)   | Yes      | Type of job execution, the value options are `READY`, `FAILOVER`.                                              |
- | sharding_item    | VARCHAR(100)  | Yes      | Collection of sharding items, see below for the format, `[]` if there is none.                                                        |
- | state            | VARCHAR(20)   | Yes      | State of job execution, the values written by ElasticJob are `TASK_STAGING`, `TASK_RUNNING`, `TASK_FINISHED`, `TASK_ERROR`. |
--| message          | VARCHAR(4000) | No       | Message, truncated to 4000 characters, or to 4000 bytes of UTF-8 on Oracle, DB2, SQL Server and GaussDB.                                                                         |
-+| message          | VARCHAR(4000) | No       | Message, truncated to 4000 characters, or to 4000 bytes of UTF-8 on Oracle, DB2, SQL Server, GaussDB and PostgreSQL with `SQL_ASCII` server encoding.                                                                         |
- | creation_time    | TIMESTAMP     | No       | Create time                                                                                                    |
++The sharding context is appended as it is, with one exception: on an operating system other than Windows, if the default charset (`file.encoding`) or the native encoding (`sun.jnu.encoding`) of the JVM cannot represent a character of the job name, the job parameter or the sharding parameter, for example under the `POSIX` or `C` locale, every non-ASCII character is written as a JSON escape `\uXXXX`. Parse the argument as JSON to get the original values. An escaped character takes 6 bytes (12 for a character outside the Basic Multilingual Plane, such as an emoji), and the operating system limits the length of an argument (131072 bytes on Linux), so a long parameter may make the script fail to start. A UTF-8 locale avoids the escapes, unless `-Dfile.encoding` sets a charset which lacks some of the characters.
++
+ The script example is as follows:
  
- `JOB_STATUS_TRACE_LOG` record the job status changes.
-@@ -64,7 +64,7 @@ For example, sharding items `0, 1, 2, 3, 5, 7, 8, 9` are written as `0-3,5,7-9`,
- The built-in sharding strategies assign each job instance a consecutive range of sharding items plus at most one remaining sharding item, so the length of `task_id` and `sharding_item` hardly grows with the sharding total count.
- Records written by earlier versions list every sharding item, for example `0,1,2` in `task_id` and `[0, 1, 2]` in `sharding_item`.
- 
--Oracle, DB2, SQL Server and GaussDB (except in PG compatibility mode) count the length of `VARCHAR` in bytes. `job_name` is not truncated, so writing the tracing data fails if it is longer than 100 bytes, such as more than 33 Chinese characters in UTF-8. Shorten the job name or widen the column.
-+Oracle, DB2, SQL Server, GaussDB (except in PG compatibility mode) and PostgreSQL with `SQL_ASCII` server encoding count the length of `VARCHAR` in bytes. `job_name` is not truncated, so writing the tracing data fails if it is longer than 100 bytes, such as more than 33 Chinese characters in UTF-8. Shorten the job name or widen the column.
- 
- If a custom sharding strategy assigns many non-consecutive sharding items to a job instance, `task_id` and `sharding_item` may still exceed the column lengths above, and writing the tracing data will fail.
- Since existing tables are never altered, the related columns need to be widened manually, for example in MySQL:
+ ```bash
