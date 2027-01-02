@@ -1,118 +1,66 @@
-commit ae01c9f19a055bad1a20ce1b8fb373c7df589a9a
-Author: Hengqian Ling <linghengqian@outlook.com>
-Date:   Sat Jan 2 15:44:03 2027 +0800
+commit 4c5f35395cde9702a9b13187e36f534892eb89ef
+Author: Kunal <kunalshetty567@gmail.com>
+Date:   Sat Jan 2 21:47:29 2027 +0530
 
-    Create the text columns of RDB tracing on SQL Server as NVARCHAR (#3007)
+    Record manual runs of scheduled jobs as MANUAL_TRIGGER in tracing (#2992)
     
-    * Create the text columns of RDB tracing on SQL Server as NVARCHAR
+    * Record manual runs of scheduled jobs as MANUAL_TRIGGER in tracing
     
-    * Add the release note of #3007
+    * Keep the source of a vetoed manual run which is fired again
     
-    * Bind the text of RDB tracing on SQL Server as national character strings
+    * Pass a trigger to the vetoed execution handler in the replacement test
     
-    * Fall back to setString when a connection pool wraps the failure of setNString
+    * Move the tests of manually triggered executions to ElasticJobExecutorTest
 
+diff --git a/docs/content/user-manual/usage/operation-api/_index.cn.md b/docs/content/user-manual/usage/operation-api/_index.cn.md
+index 12025be3a..284fd74ea 100644
+--- a/docs/content/user-manual/usage/operation-api/_index.cn.md
++++ b/docs/content/user-manual/usage/operation-api/_index.cn.md
+@@ -58,6 +58,8 @@ ElasticJob 提供了 Java API，可以通过直接对注册中心进行操作的
+ 
+ 作业在不与当前运行中作业冲突的情况下才会触发执行，并在启动后自动清理此标记。
+ 
++对于有调度计划的作业，[事件追踪](/cn/user-manual/usage/tracing/table-structure)将这样的执行来源记录为 `MANUAL_TRIGGER`；一次性作业则记录为 `NORMAL_TRIGGER`。
++
+ 方法签名：`void trigger(String jobName)`
+ 
+ * **Parameters:**
+diff --git a/docs/content/user-manual/usage/operation-api/_index.en.md b/docs/content/user-manual/usage/operation-api/_index.en.md
+index 5ceb8a535..a64495b58 100644
+--- a/docs/content/user-manual/usage/operation-api/_index.en.md
++++ b/docs/content/user-manual/usage/operation-api/_index.en.md
+@@ -58,6 +58,8 @@ Class name: `org.apache.shardingsphere.elasticjob.lifecycle.api.JobOperateAPI`
+ 
+ The job will only trigger execution if it does not conflict with the currently running job, and this flag will be automatically cleared after it is started.
+ 
++[Tracing](/en/user-manual/usage/tracing/table-structure) records the execution source `MANUAL_TRIGGER` for such an execution of a job with a schedule, and `NORMAL_TRIGGER` for a one-off job.
++
+ Method signature: `void trigger(String jobName)`
+ 
+ * **Parameters:**
 diff --git a/docs/content/user-manual/usage/tracing/table-structure.cn.md b/docs/content/user-manual/usage/tracing/table-structure.cn.md
-index a6b7576ed..bb03b9c5a 100644
+index bb03b9c5a..23ad2df41 100644
 --- a/docs/content/user-manual/usage/tracing/table-structure.cn.md
 +++ b/docs/content/user-manual/usage/tracing/table-structure.cn.md
-@@ -11,6 +11,7 @@ chapter = true
- 下表中的字段长度与各数据库的建表语句一致，字段类型名称因数据库而略有差异，例如 Oracle 的整数字段为 `NUMBER`，PostgreSQL 和 GaussDB 的 `is_success` 为 `BOOLEAN`，SQLServer 的时间字段为 `DATETIME`。
- 各数据库的建表语句见 `elasticjob-tracing-rdb` 中的 `META-INF/sql/{数据库类型}.properties`。
- 在 MySQL 中，两张表以自增列 `auto_id` 作为主键。
-+本版本在 SQL Server 上新建的表中，`job_name`、`task_id`、`original_task_id`、`hostname`、`failure_cause` 和 `message` 字段为 `NVARCHAR`，而不是 `VARCHAR`。
- 
- ## JOB_EXECUTION_LOG 字段含义
- 
-@@ -64,7 +65,38 @@ JOB_STATUS_TRACE_LOG 的 sharding_item 字段使用相同的分片项格式。
- 内置分片策略分配给每个作业实例的分片项是一段连续区间，至多再加 1 个余数分片项，因此 task_id 和 sharding_item 的长度基本不随分片总数增长。
- 旧版本写入的记录会列出每个分片项，例如 task_id 中的 `0,1,2` 和 sharding_item 中的 `[0, 1, 2]`。
- 
--Oracle、DB2、SQL Server、GaussDB（PG 兼容模式除外）和服务器编码为 `SQL_ASCII` 的 PostgreSQL 按字节计算 `VARCHAR` 的长度。job_name 不会被截断，超过 100 字节时（例如 UTF-8 编码下超过 33 个汉字），事件追踪数据写入失败，请缩短作业名称或加宽该字段。
-+Oracle、DB2、GaussDB（PG 兼容模式除外）和服务器编码为 `SQL_ASCII` 的 PostgreSQL 按字节计算 `VARCHAR` 的长度。job_name 不会被截断，超过 100 字节时（例如 UTF-8 编码下超过 33 个汉字），事件追踪数据写入失败，请缩短作业名称或加宽该字段。
-+
-+在 SQL Server 上，新建的表中 `job_name`、`task_id`、`original_task_id`、`hostname`、`failure_cause` 和 `message` 字段为 `NVARCHAR`，因此无论数据库使用何种排序规则（collation）都能存储任意字符。其长度按 UTF-16 编码单元计算，所以 `job_name` 可容纳 100 个汉字。
-+ElasticJob 以国家字符集字符串（national character string）绑定这些值，因此连接 URL 中设置 `sendStringParametersAsUnicode=false` 时也能完整保存。
-+jTDS 1.3.1 不支持这样绑定：使用 jTDS 且设置 `sendStringParametersAsUnicode=false` 时，代码页中没有的字符仍会存储为 `?`，请保留该属性的默认值 `true`。
-+旧版本创建的表使用 `VARCHAR` 字段，排序规则的代码页中没有的字符会存储为 `?`，且长度按字节计算。请在没有作业写入事件追踪数据时手动修改这些字段，如果曾经加宽过字段，请使用实际的长度：
-+
-+```sql
-+DROP INDEX TASK_ID_STATE_INDEX ON JOB_STATUS_TRACE_LOG;
-+ALTER TABLE JOB_EXECUTION_LOG ALTER COLUMN job_name NVARCHAR(100) NOT NULL;
-+ALTER TABLE JOB_EXECUTION_LOG ALTER COLUMN task_id NVARCHAR(255) NOT NULL;
-+ALTER TABLE JOB_EXECUTION_LOG ALTER COLUMN hostname NVARCHAR(255) NOT NULL;
-+ALTER TABLE JOB_EXECUTION_LOG ALTER COLUMN failure_cause NVARCHAR(4000) NULL;
-+ALTER TABLE JOB_STATUS_TRACE_LOG ALTER COLUMN job_name NVARCHAR(100) NOT NULL;
-+ALTER TABLE JOB_STATUS_TRACE_LOG ALTER COLUMN original_task_id NVARCHAR(255) NOT NULL;
-+ALTER TABLE JOB_STATUS_TRACE_LOG ALTER COLUMN task_id NVARCHAR(255) NOT NULL;
-+ALTER TABLE JOB_STATUS_TRACE_LOG ALTER COLUMN message NVARCHAR(4000) NULL;
-+CREATE INDEX TASK_ID_STATE_INDEX ON JOB_STATUS_TRACE_LOG (task_id, state);
-+```
-+
-+已经存储为 `?` 的字符无法恢复。
-+
-+SQL Server 限制非聚集索引的键最多 1700 字节，因此以 `(task_id, state)` 为键的 `TASK_ID_STATE_INDEX` 最多支持 `NVARCHAR(840)` 的 `task_id`。
-+如果 `task_id` 已加宽到超过 840，请保留原长度（最大 4000），并把 `task_id` 作为包含列来创建索引，用以下语句替换上面的最后一条语句：
-+
-+```sql
-+CREATE INDEX TASK_ID_STATE_INDEX ON JOB_STATUS_TRACE_LOG (state) INCLUDE (task_id);
-+```
-+
-+此时按 `task_id` 查询只能扫描该索引，无法按键查找。如果仍以 `(task_id, state)` 为键，已存储的 `task_id` 过长时索引会创建失败；否则，`task_id` 超过 840 个字符的事件追踪数据可能写入失败。
-+把已经是 `NVARCHAR` 字段的表的 `task_id` 加宽到超过 840 时，也请同样处理。
-+请确认索引已创建成功：ElasticJob 只在建表时一并创建该索引，不会为已有的表补建。
- 
- 如果自定义分片策略给作业实例分配了大量不连续的分片项，task_id 和 sharding_item 仍可能超出上述字段长度，导致事件追踪数据写入失败。
- 由于已有的表不会被修改，此时需要手动加宽相关字段，例如 MySQL：
+@@ -23,7 +23,7 @@ chapter = true
+ | hostname         | VARCHAR(255)  | 是    | 主机名称                                         |
+ | ip               | VARCHAR(50)   | 是    | 主机IP                                         |
+ | sharding_item    | INT           | 是    | 分片项                                          |
+-| execution_source | VARCHAR(20)   | 是    | 作业执行来源。可选值为NORMAL_TRIGGER, MISFIRE, FAILOVER |
++| execution_source | VARCHAR(20)   | 是    | 作业执行来源。可选值为NORMAL_TRIGGER, MANUAL_TRIGGER, MISFIRE, FAILOVER。MANUAL_TRIGGER 表示通过 `JobOperateAPI#trigger` 触发的定时作业执行，一次性作业始终记录为 NORMAL_TRIGGER |
+ | failure_cause    | VARCHAR(4000) | 否    | 执行失败原因，超过 4000 个字符（Oracle、DB2、SQL Server、GaussDB 和服务器编码为 `SQL_ASCII` 的 PostgreSQL 上为 4000 字节的 UTF-8 编码）的部分会被截断                    |
+ | is_success       | INT           | 是    | 是否执行成功                                       |
+ | start_time       | TIMESTAMP     | 否    | 作业开始执行时间                                     |
 diff --git a/docs/content/user-manual/usage/tracing/table-structure.en.md b/docs/content/user-manual/usage/tracing/table-structure.en.md
-index 30de696e5..b0cbf27e4 100644
+index b0cbf27e4..13de71ec1 100644
 --- a/docs/content/user-manual/usage/tracing/table-structure.en.md
 +++ b/docs/content/user-manual/usage/tracing/table-structure.en.md
-@@ -11,6 +11,7 @@ A table of the same name in another schema of the database counts only if the da
- The column lengths below are the same as the DDL of every database, while the type names vary slightly between databases, for example Oracle uses `NUMBER` for integer columns, `is_success` is `BOOLEAN` in PostgreSQL and GaussDB, and SQLServer uses `DATETIME` for time columns.
- The DDL of each database is defined in `META-INF/sql/{database type}.properties` of `elasticjob-tracing-rdb`.
- In MySQL, both tables use the auto increment column `auto_id` as the primary key.
-+In the tables which this version creates on SQL Server, the columns `job_name`, `task_id`, `original_task_id`, `hostname`, `failure_cause` and `message` are `NVARCHAR` instead of `VARCHAR`.
- 
- ## JOB_EXECUTION_LOG Columns
- 
-@@ -64,7 +65,38 @@ For example, sharding items `0, 1, 2, 3, 5, 7, 8, 9` are written as `0-3,5,7-9`,
- The built-in sharding strategies assign each job instance a consecutive range of sharding items plus at most one remaining sharding item, so the length of `task_id` and `sharding_item` hardly grows with the sharding total count.
- Records written by earlier versions list every sharding item, for example `0,1,2` in `task_id` and `[0, 1, 2]` in `sharding_item`.
- 
--Oracle, DB2, SQL Server, GaussDB (except in PG compatibility mode) and PostgreSQL with `SQL_ASCII` server encoding count the length of `VARCHAR` in bytes. `job_name` is not truncated, so writing the tracing data fails if it is longer than 100 bytes, such as more than 33 Chinese characters in UTF-8. Shorten the job name or widen the column.
-+Oracle, DB2, GaussDB (except in PG compatibility mode) and PostgreSQL with `SQL_ASCII` server encoding count the length of `VARCHAR` in bytes. `job_name` is not truncated, so writing the tracing data fails if it is longer than 100 bytes, such as more than 33 Chinese characters in UTF-8. Shorten the job name or widen the column.
-+
-+On SQL Server, new tables have `NVARCHAR` columns for `job_name`, `task_id`, `original_task_id`, `hostname`, `failure_cause` and `message`, so that they store any character whatever the collation of the database. Their length counts UTF-16 code units, so `job_name` holds 100 Chinese characters.
-+ElasticJob binds these values as national character strings, so they are also kept if the connection URL has `sendStringParametersAsUnicode=false`.
-+jTDS 1.3.1 cannot do this: with jTDS and `sendStringParametersAsUnicode=false`, characters missing from the code page are still stored as `?`, so leave the property at its default `true`.
-+Tables created by earlier versions have `VARCHAR` columns, which store the characters missing from the code page of the collation as `?`, and count the length in bytes. Change them manually, with the lengths of your tables if you have widened them, while no job is writing tracing data:
-+
-+```sql
-+DROP INDEX TASK_ID_STATE_INDEX ON JOB_STATUS_TRACE_LOG;
-+ALTER TABLE JOB_EXECUTION_LOG ALTER COLUMN job_name NVARCHAR(100) NOT NULL;
-+ALTER TABLE JOB_EXECUTION_LOG ALTER COLUMN task_id NVARCHAR(255) NOT NULL;
-+ALTER TABLE JOB_EXECUTION_LOG ALTER COLUMN hostname NVARCHAR(255) NOT NULL;
-+ALTER TABLE JOB_EXECUTION_LOG ALTER COLUMN failure_cause NVARCHAR(4000) NULL;
-+ALTER TABLE JOB_STATUS_TRACE_LOG ALTER COLUMN job_name NVARCHAR(100) NOT NULL;
-+ALTER TABLE JOB_STATUS_TRACE_LOG ALTER COLUMN original_task_id NVARCHAR(255) NOT NULL;
-+ALTER TABLE JOB_STATUS_TRACE_LOG ALTER COLUMN task_id NVARCHAR(255) NOT NULL;
-+ALTER TABLE JOB_STATUS_TRACE_LOG ALTER COLUMN message NVARCHAR(4000) NULL;
-+CREATE INDEX TASK_ID_STATE_INDEX ON JOB_STATUS_TRACE_LOG (task_id, state);
-+```
-+
-+Characters which have already been stored as `?` cannot be recovered.
-+
-+SQL Server limits the key of a nonclustered index to 1700 bytes, so `TASK_ID_STATE_INDEX` on `(task_id, state)` covers a `task_id` of at most `NVARCHAR(840)`.
-+If you have widened `task_id` beyond 840, keep your length, at most 4000, and create the index with `task_id` as an included column, instead of the last statement above:
-+
-+```sql
-+CREATE INDEX TASK_ID_STATE_INDEX ON JOB_STATUS_TRACE_LOG (state) INCLUDE (task_id);
-+```
-+
-+Queries by `task_id` then scan the index instead of seeking in it. With `(task_id, state)` as the key, creating the index fails if a stored `task_id` is too long for it, and otherwise writing the tracing data of a `task_id` of more than 840 characters may fail.
-+Do the same when you widen `task_id` of a table which already has `NVARCHAR` columns beyond 840.
-+Check that the index has been created successfully, as ElasticJob only creates it together with the table and never adds it to an existing table.
- 
- If a custom sharding strategy assigns many non-consecutive sharding items to a job instance, `task_id` and `sharding_item` may still exceed the column lengths above, and writing the tracing data will fail.
- Since existing tables are never altered, the related columns need to be widened manually, for example in MySQL:
+@@ -23,7 +23,7 @@ In the tables which this version creates on SQL Server, the columns `job_name`,
+ | hostname         | VARCHAR(255)  | Yes      | Hostname                                                                                |
+ | ip               | VARCHAR(50)   | Yes      | IP                                                                                      |
+ | sharding_item    | INT           | Yes      | Sharding item                                                                           |
+-| execution_source | VARCHAR(20)   | Yes      | Source of job execution. The value options are `NORMAL_TRIGGER`, `MISFIRE`, `FAILOVER`. |
++| execution_source | VARCHAR(20)   | Yes      | Source of job execution. The value options are `NORMAL_TRIGGER`, `MANUAL_TRIGGER`, `MISFIRE`, `FAILOVER`. `MANUAL_TRIGGER` is a run of a scheduled job which was started by `JobOperateAPI#trigger`, a one-off job is always recorded as `NORMAL_TRIGGER`. |
+ | failure_cause    | VARCHAR(4000) | No       | The reason for execution failure, truncated to 4000 characters, or to 4000 bytes of UTF-8 on Oracle, DB2, SQL Server, GaussDB and PostgreSQL with `SQL_ASCII` server encoding.                         |
+ | is_success       | INT           | Yes      | Execute successfully or not                                                             |
+ | start_time       | TIMESTAMP     | No       | Job start time                                                                          |
